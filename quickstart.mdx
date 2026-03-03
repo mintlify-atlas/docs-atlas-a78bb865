@@ -1,80 +1,372 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: 'Quick Start'
+description: 'Deploy your Telegram subscription bot in under 10 minutes'
+icon: 'rocket'
 ---
 
-## Get started in three steps
+## Get Started in Minutes
 
-Get your documentation site running locally and make your first customization.
-
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+This guide will walk you through setting up and deploying your Telegram Subscription Manager bot as quickly as possible.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  **Prerequisites**: Make sure you have Node.js 18+, a Telegram account, MongoDB Atlas account, and Paystack account ready.
 </Note>
+
+## Setup Process
+
+<Steps>
+  <Step title="Create Your Telegram Bot">
+    Open Telegram and message [@BotFather](https://t.me/BotFather):
+
+    1. Send `/newbot` command
+    2. Choose a name for your bot (e.g., "VIP Subscription Bot")
+    3. Choose a username (must end in "bot", e.g., "myvipchannel_bot")
+    4. Copy the bot token (format: `123456789:ABCdefGHIjklMNOpqrsTUVwxyz`)
+
+    <Tip>
+      Keep your bot token secure! Never commit it to version control or share it publicly.
+    </Tip>
+  </Step>
+
+  <Step title="Configure Bot Commands">
+    In BotFather, send `/setcommands`, select your bot, and paste:
+
+    ```
+    start - Welcome message and payment instructions
+    pay - Get payment link for subscription
+    verify_basic - Verify Basic plan payment (7 days)
+    verify_biweekly - Verify Bi-Weekly plan payment (14 days)
+    verify_monthly - Verify Monthly plan payment (30 days)
+    verify_premium - Verify Premium plan payment (14 days + copier)
+    verify_promo - Verify promo code payment
+    status - Check subscription status
+    mt5setup - Setup MT5 Auto Copier (Premium only)
+    settings - Configure copier settings (Premium only)
+    mystats - View copier statistics (Premium only)
+    help - Show help and instructions
+    ```
+  </Step>
+
+  <Step title="Get Your Channel ID">
+    You need to get the ID of your private Telegram channel:
+
+    1. Forward any message from your channel to [@userinfobot](https://t.me/userinfobot)
+    2. The bot will reply with channel details
+    3. Copy the channel ID (format: `-100xxxxxxxxxx`)
+    4. Add your bot as an **administrator** to the channel
+    5. Grant these permissions:
+       - ✅ Invite users via link
+       - ✅ Restrict members (ban/unban)
+
+    <Warning>
+      Without admin permissions, the bot cannot create invite links or remove expired users.
+    </Warning>
+  </Step>
+
+  <Step title="Clone and Install">
+    Get the project code and install dependencies:
+
+    ```bash
+    # Clone the repository
+    git clone <your-repo-url>
+    cd telegram-subscription-manager
+
+    # Install dependencies
+    npm install
+    ```
+  </Step>
+
+  <Step title="Configure Environment Variables">
+    Create a `.env.local` file in the project root:
+
+    ```bash .env.local
+    # Telegram Bot Configuration
+    TELEGRAM_BOT_TOKEN=your_bot_token_from_botfather
+    TELEGRAM_CHANNEL_ID=-100xxxxxxxxxx
+
+    # Paystack Configuration
+    PAYSTACK_SECRET_KEY=sk_test_your_paystack_secret_key
+
+    # Database Configuration
+    DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/vipbot
+
+    # Cron Security (generate a random string)
+    CRON_SECRET=your_random_secret_string_here
+
+    # Application URL
+    NEXT_PUBLIC_APP_URL=http://localhost:3000
+    ```
+
+    <Accordion title="Where to get these values">
+      - **TELEGRAM_BOT_TOKEN**: From BotFather (Step 1)
+      - **TELEGRAM_CHANNEL_ID**: From userinfobot (Step 3)
+      - **PAYSTACK_SECRET_KEY**: From [Paystack Dashboard](https://dashboard.paystack.co/) → Settings → API Keys
+      - **DATABASE_URL**: From [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) → Database → Connect → Application
+      - **CRON_SECRET**: Generate a random string (e.g., use `openssl rand -hex 32` in terminal)
+    </Accordion>
+  </Step>
+
+  <Step title="Setup MongoDB Database">
+    Initialize your database schema:
+
+    ```bash
+    # Generate Prisma client
+    npx prisma generate
+
+    # Push schema to MongoDB (creates collections)
+    npx prisma db push
+    ```
+
+    <Info>
+      MongoDB doesn't use migrations like SQL databases. The `db push` command creates or updates collections based on your schema.
+    </Info>
+  </Step>
+
+  <Step title="Run Locally">
+    Start the development server:
+
+    ```bash
+    npm run dev
+    ```
+
+    Your bot should now be running at `http://localhost:3000`.
+
+    <Warning>
+      The bot won't respond yet because Telegram doesn't know your local server's URL. Continue to the next step.
+    </Warning>
+  </Step>
+
+  <Step title="Setup Webhook (Development)">
+    For local testing, use ngrok to create a public URL:
+
+    ```bash
+    # Install ngrok (or use npx)
+    npx ngrok http 3000
+    ```
+
+    Copy the HTTPS URL (e.g., `https://abc123.ngrok.io`) and set the webhook:
+
+    ```bash
+    curl "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook?url=https://abc123.ngrok.io/api/telegram/webhook"
+    ```
+
+    Or visit this URL in your browser:
+    ```
+    https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook?url=https://abc123.ngrok.io/api/telegram/webhook
+    ```
+
+    You should see:
+    ```json
+    {"ok":true,"result":true,"description":"Webhook was set"}
+    ```
+  </Step>
+
+  <Step title="Test Your Bot">
+    Open Telegram and message your bot:
+
+    1. Send `/start` - You should see the welcome message with plan details
+    2. Send `/pay` - Provide an email and receive payment buttons
+    3. Click a payment button - Complete a test transaction on Paystack
+    4. Send `/verify_basic <reference>` - The bot should verify and send an invite link
+
+    <Tip>
+      Use Paystack test mode initially. Test cards are available in the [Paystack documentation](https://paystack.com/docs/payments/test-payments).
+    </Tip>
+  </Step>
+</Steps>
+
+## Deploy to Production
+
+<Tabs>
+  <Tab title="Vercel">
+    ### Deploy to Vercel (Recommended)
+
+    <Steps>
+      <Step title="Push to GitHub">
+        ```bash
+        git init
+        git add .
+        git commit -m "Initial commit"
+        git remote add origin <your-github-repo-url>
+        git push -u origin main
+        ```
+      </Step>
+
+      <Step title="Import to Vercel">
+        1. Go to [vercel.com](https://vercel.com) and sign in
+        2. Click "Add New" → "Project"
+        3. Import your GitHub repository
+        4. Click "Deploy"
+      </Step>
+
+      <Step title="Add Environment Variables">
+        In Vercel dashboard:
+        1. Go to your project → Settings → Environment Variables
+        2. Add all variables from your `.env.local` file
+        3. Update `NEXT_PUBLIC_APP_URL` to your Vercel domain (e.g., `https://your-bot.vercel.app`)
+        4. Redeploy the project
+      </Step>
+
+      <Step title="Configure Cron Job">
+        Create `vercel.json` in your project root:
+
+        ```json vercel.json
+        {
+          "crons": [
+            {
+              "path": "/api/cron/remove-expired",
+              "schedule": "0 * * * *"
+            }
+          ]
+        }
+        ```
+
+        This runs the expiry check every hour at minute 0.
+      </Step>
+
+      <Step title="Update Webhook URL">
+        Set your production webhook URL:
+
+        ```bash
+        curl "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook?url=https://your-bot.vercel.app/api/telegram/webhook"
+        ```
+      </Step>
+    </Steps>
+
+    <Info>
+      Vercel automatically handles SSL certificates, so your webhook URL will be HTTPS (required by Telegram).
+    </Info>
+  </Tab>
+
+  <Tab title="Other Platforms">
+    ### Deploy to Other Platforms
+
+    The bot can be deployed to any platform that supports Next.js:
+
+    - **Railway**: Easy deployment with automatic HTTPS
+    - **Render**: Free tier available with build commands
+    - **DigitalOcean App Platform**: Managed hosting with scaling
+    - **AWS Amplify**: Full AWS integration
+
+    **General Requirements:**
+    - Node.js 18+ runtime
+    - Support for Next.js 16
+    - Environment variable configuration
+    - HTTPS endpoint for webhook
+    - Cron job or scheduled task support for `/api/cron/remove-expired`
+
+    <Warning>
+      Make sure your platform supports scheduled tasks for the auto-removal cron job. Without it, expired users won't be automatically removed.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Verification Checklist
+
+Before going live, verify everything works:
+
+<Accordion title="Bot Functionality">
+  - [ ] `/start` shows welcome message with all plans
+  - [ ] `/pay` collects email and shows payment buttons
+  - [ ] Payment links open correctly in browser
+  - [ ] Test payments are processed by Paystack
+  - [ ] `/verify_basic` verifies payment and sends invite link
+  - [ ] Invite links allow joining the channel
+  - [ ] `/status` shows correct subscription details
+  - [ ] `/help` displays help information
+</Accordion>
+
+<Accordion title="Admin Features">
+  - [ ] Set your admin user ID in `src/lib/config.ts` (line 52)
+  - [ ] Test `/broadcast` sends messages to all users
+  - [ ] Test `/botstats` shows user statistics
+  - [ ] Test `/checkuser` looks up user subscriptions
+</Accordion>
+
+<Accordion title="Security">
+  - [ ] Environment variables are not committed to git
+  - [ ] `.env.local` is in `.gitignore`
+  - [ ] Paystack webhook signature verification is enabled
+  - [ ] Cron endpoint is protected with `CRON_SECRET`
+  - [ ] Bot token is kept secret
+</Accordion>
+
+<Accordion title="Subscription Expiry">
+  - [ ] Cron job is configured to run hourly
+  - [ ] Test that expired subscriptions are detected
+  - [ ] Users are removed from channel when expired
+  - [ ] Expiry notifications are sent to users
+</Accordion>
+
+## Common Issues
+
+<AccordionGroup>
+  <Accordion title="Bot doesn't respond to commands">
+    **Possible causes:**
+    - Webhook URL is incorrect or not set
+    - Server is not running or unreachable
+    - Bot token is invalid
+    - Environment variables not loaded
+
+    **Solutions:**
+    1. Check webhook status: `curl https://api.telegram.org/bot<TOKEN>/getWebhookInfo`
+    2. Verify server is running and accessible
+    3. Check server logs for errors
+    4. Confirm environment variables are set correctly
+  </Accordion>
+
+  <Accordion title="Invite links don't work">
+    **Possible causes:**
+    - Bot is not an admin in the channel
+    - Bot lacks "Invite users" permission
+    - User is banned from the channel
+
+    **Solutions:**
+    1. Verify bot is admin with correct permissions
+    2. Try unbanning the user manually first
+    3. Check channel ID is correct (must start with `-100`)
+  </Accordion>
+
+  <Accordion title="Payment verification fails">
+    **Possible causes:**
+    - Paystack secret key is incorrect
+    - Transaction reference is invalid
+    - Payment status is not "success"
+    - Payment amount doesn't match plan
+
+    **Solutions:**
+    1. Verify Paystack secret key is correct
+    2. Check payment status in Paystack dashboard
+    3. Ensure reference is copied correctly
+    4. Check payment amount matches expected plan amount
+  </Accordion>
+
+  <Accordion title="Cron job not running">
+    **Possible causes:**
+    - Cron not configured on hosting platform
+    - `CRON_SECRET` mismatch
+    - Endpoint returns error
+
+    **Solutions:**
+    1. Verify `vercel.json` cron configuration
+    2. Check Vercel cron logs in dashboard
+    3. Manually test endpoint: `curl -H "Authorization: Bearer <CRON_SECRET>" https://your-bot.vercel.app/api/cron/remove-expired`
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Customize Plans" icon="money-bill" href="/configuration/subscription-plans">
+    Learn how to modify pricing and features
+  </Card>
+  <Card title="Setup Premium Features" icon="robot" href="/features/auto-copier">
+    Configure the MT5 Auto Copier integration
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/telegram-webhook">
+    Explore webhook endpoints and integrations
+  </Card>
+  <Card title="Troubleshooting" icon="wrench" href="/installation#troubleshooting">
+    Detailed solutions for common problems
+  </Card>
+</CardGroup>

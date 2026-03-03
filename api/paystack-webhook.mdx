@@ -1,0 +1,614 @@
+---
+title: 'Paystack Webhook'
+api: 'POST /api/paystack/webhook'
+description: 'Receives and processes payment events from Paystack'
+---
+
+## Overview
+
+This webhook endpoint receives payment notification events from Paystack and automatically processes successful payments by creating subscriptions and sending invite links to users via Telegram.
+
+## Endpoint
+
+```
+POST /api/paystack/webhook
+GET /api/paystack/webhook
+```
+
+## Authentication
+
+<Warning>
+  **Signature Verification Required**: All POST requests must include a valid `x-paystack-signature` header. Requests with missing or invalid signatures are rejected with `401 Unauthorized`.
+</Warning>
+
+### Request Headers
+
+<ParamField header="x-paystack-signature" type="string" required>
+  HMAC SHA512 signature of the raw request body, computed using your Paystack secret key
+</ParamField>
+
+<ParamField header="Content-Type" type="string" required>
+  Must be `application/json`
+</ParamField>
+
+## Signature Verification
+
+The webhook verifies authenticity using HMAC SHA512:
+
+```typescript
+const hash = crypto
+  .createHmac('sha512', PAYSTACK_SECRET_KEY)
+  .update(rawBody)
+  .digest('hex')
+
+if (hash !== signature) {
+  return 401 Unauthorized
+}
+```
+
+<Note>
+  The raw request body (before parsing) must be used for signature verification.
+</Note>
+
+## Request Body
+
+Paystack sends webhook events with the following structure:
+
+<ParamField body="event" type="string" required>
+  Event type. Supported: `charge.success`
+  
+  Other events are acknowledged but not processed.
+</ParamField>
+
+<ParamField body="data" type="object" required>
+  Event payload containing payment details
+  
+  <Expandable title="Data properties">
+    <ParamField body="data.status" type="string" required>
+      Payment status. Must be `success` for processing.
+    </ParamField>
+    
+    <ParamField body="data.reference" type="string" required>
+      Unique transaction reference (e.g., `TXN_1234567890`)
+      
+      Used for idempotency - duplicate references are ignored.
+    </ParamField>
+    
+    <ParamField body="data.amount" type="number" required>
+      Amount paid in kobo (smallest currency unit)
+      
+      Example: `500000` = ₦5,000
+    </ParamField>
+    
+    <ParamField body="data.channel" type="string" required>
+      Payment channel used (e.g., `card`, `bank`, `ussd`)
+    </ParamField>
+    
+    <ParamField body="data.paid_at" type="string" required>
+      ISO 8601 timestamp of payment
+    </ParamField>
+    
+    <ParamField body="data.customer" type="object" required>
+      Customer information
+      
+      <ParamField body="data.customer.email" type="string" required>
+        Customer's email address
+      </ParamField>
+      
+      <ParamField body="data.customer.first_name" type="string">
+        Customer's first name (optional)
+      </ParamField>
+      
+      <ParamField body="data.customer.last_name" type="string">
+        Customer's last name (optional)
+      </ParamField>
+      
+      <ParamField body="data.customer.metadata" type="object">
+        Customer-level metadata (alternative location for custom fields)
+      </ParamField>
+    </ParamField>
+    
+    <ParamField body="data.metadata" type="object">
+      Transaction metadata containing custom fields
+      
+      <ParamField body="data.metadata.telegram_id" type="string">
+        Telegram user ID for automatic processing
+        
+        <Warning>If missing, payment requires manual verification</Warning>
+      </ParamField>
+      
+      <ParamField body="data.metadata.telegram_username" type="string">
+        Telegram username (optional)
+      </ParamField>
+      
+      <ParamField body="data.metadata.plan_type" type="string">
+        Plan type: `basic`, `biweekly`, `monthly`, `premium`, or `promo`
+      </ParamField>
+      
+      <ParamField body="data.metadata.plan_name" type="string">
+        Human-readable plan name
+      </ParamField>
+      
+      <ParamField body="data.metadata.customer_email" type="string">
+        Customer's email (may override data.customer.email)
+      </ParamField>
+      
+      <ParamField body="data.metadata.custom_fields" type="array">
+        Array of custom field objects
+        
+        <Expandable title="Custom field structure">
+          <ParamField body="variable_name" type="string">
+            Field name (e.g., `telegram_id`, `plan_type`, `customer_email`)
+          </ParamField>
+          
+          <ParamField body="value" type="string">
+            Field value
+          </ParamField>
+        </Expandable>
+      </ParamField>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Event Types
+
+### `charge.success`
+
+Processed when payment is successful. Triggers automatic subscription creation.
+
+**Processing Logic:**
+
+1. **Idempotency Check**: Verify reference hasn't been processed
+2. **Metadata Extraction**: Extract `telegram_id`, `plan_type`, and `customer_email`
+3. **Manual Verification Fallback**: If no `telegram_id`, log and skip automatic processing
+4. **Unban Previous Users**: If user was previously removed, unban them
+5. **Invite Link Generation**: Create one-time invite link via Telegram API
+6. **Subscription Creation**: Save to database
+7. **Notification**: Send invite link to user via Telegram
+
+### Other Events
+
+All other event types (e.g., `charge.failed`, `transfer.success`) are acknowledged but not processed:
+
+```json
+{
+  "received": true
+}
+```
+
+## Metadata Priority
+
+The webhook extracts metadata from multiple locations with this priority:
+
+1. `data.metadata.telegram_id` (highest priority)
+2. `data.customer.metadata.telegram_id`
+3. `data.metadata.custom_fields[]` where `variable_name === 'telegram_id'`
+
+<Note>
+  `custom_fields` only exist in `data.metadata`, not `data.customer.metadata`
+</Note>
+
+## Plan Types
+
+<ResponseField name="basic" type="string">
+  7 days access - ₦5,000 (500,000 kobo)
+</ResponseField>
+
+<ResponseField name="biweekly" type="string">
+  14 days access - ₦10,000 (1,000,000 kobo)
+</ResponseField>
+
+<ResponseField name="monthly" type="string">
+  30 days access - ₦15,000 (1,500,000 kobo)
+</ResponseField>
+
+<ResponseField name="premium" type="string">
+  14 days access + MT5 Auto Copier - ₦22,000 (2,200,000 kobo)
+  
+  Sets `hasCopierAccess: true` in subscription
+</ResponseField>
+
+<ResponseField name="promo" type="string">
+  7 days access - ₦3,000 (300,000 kobo)
+  
+  Promotional pricing
+</ResponseField>
+
+## Response Codes
+
+<ResponseField name="200" type="Success">
+  Webhook processed successfully
+  
+  <Expandable title="Response variants">
+    ```json Already Processed
+    {
+      "status": "already processed"
+    }
+    ```
+    
+    ```json Automatic Processing Success
+    {
+      "success": true,
+      "message": "Payment processed and invite link sent",
+      "telegramId": "123456789",
+      "planType": "premium"
+    }
+    ```
+    
+    ```json Manual Verification Required
+    {
+      "status": "received",
+      "message": "Payment received but requires manual verification (no telegram_id in metadata)"
+    }
+    ```
+    
+    ```json Other Events
+    {
+      "received": true
+    }
+    ```
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="401" type="Unauthorized">
+  Missing or invalid signature
+  
+  <Expandable title="Error responses">
+    ```json No Signature
+    {
+      "error": "No signature provided"
+    }
+    ```
+    
+    ```json Invalid Signature
+    {
+      "error": "Invalid signature"
+    }
+    ```
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="500" type="Internal Server Error">
+  Processing failure
+  
+  <Expandable title="Error responses">
+    ```json Invite Link Failure
+    {
+      "error": "Failed to create invite link"
+    }
+    ```
+    
+    ```json Database Failure
+    {
+      "error": "Failed to save subscription"
+    }
+    ```
+    
+    ```json General Failure
+    {
+      "error": "Webhook processing failed"
+    }
+    ```
+  </Expandable>
+</ResponseField>
+
+## GET Handler
+
+A simple health check endpoint:
+
+```bash
+curl https://your-domain.com/api/paystack/webhook
+```
+
+**Response:**
+```json
+{
+  "status": "Paystack webhook is running"
+}
+```
+
+## Database Schema
+
+Successful webhook processing creates a `Subscription` record:
+
+```typescript
+{
+  telegramUserId: string        // From metadata.telegram_id
+  telegramUsername: string      // From metadata.telegram_username
+  telegramName: string          // From customer.first_name + customer.last_name
+  paystackRef: string           // Unique - from data.reference
+  customerEmail: string         // From data.customer.email
+  amountKobo: number            // From data.amount
+  planType: PlanType            // From metadata.plan_type
+  hasCopierAccess: boolean      // true for 'premium' plan
+  startedAt: Date               // Current timestamp
+  expiresAt: Date               // Calculated based on plan duration
+  inviteLinkUsed: string        // Generated invite link
+}
+```
+
+## Telegram Notification
+
+After successful processing, the webhook sends this message to the user:
+
+<CodeGroup>
+```text Standard Plans
+✅ Payment Verified Successfully!
+
+💎 Plan: [PLAN_NAME]
+💰 Amount: NGN [AMOUNT]
+📅 Access expires: [EXPIRY_DATE]
+
+Here is your one-time invite link (valid for 24 hours):
+👉 [INVITE_LINK]
+
+Click the link to join the channel. The link can only be used once.
+
+Type /status anytime to check your subscription.
+```
+
+```text Premium Plan
+✅ Payment Verified Successfully!
+
+💎 Plan: Premium Plan
+💰 Amount: NGN 22,000
+📅 Access expires: [EXPIRY_DATE]
+
+Here is your one-time invite link (valid for 24 hours):
+👉 [INVITE_LINK]
+
+Click the link to join the channel. The link can only be used once.
+
+Type /status anytime to check your subscription.
+
+🤖 You also have access to the Auto Copier Bot!
+```
+</CodeGroup>
+
+## Idempotency
+
+The webhook implements idempotency through reference checking:
+
+```typescript
+const existingSubscription = await prisma.subscription.findFirst({
+  where: { paystackRef: data.reference }
+})
+
+if (existingSubscription) {
+  return { status: 'already processed' }
+}
+```
+
+<Note>
+  Duplicate webhook deliveries with the same reference are safely ignored.
+</Note>
+
+## User Unbanning
+
+If a user with previous removed subscriptions repays:
+
+```typescript
+const previousRemovedSubscriptions = await prisma.subscription.findMany({
+  where: {
+    telegramUserId: telegramId,
+    isRemoved: true
+  }
+})
+
+if (previousRemovedSubscriptions.length > 0) {
+  await unbanChatMember(telegramId)
+}
+```
+
+## Expiry Calculation
+
+Expiry dates are calculated based on plan type:
+
+```typescript
+const expiresAt = calculateExpiryDate(planType)
+```
+
+**Plan Durations:**
+- `basic`: 7 days
+- `biweekly`: 14 days
+- `monthly`: 30 days
+- `premium`: 14 days
+- `promo`: 7 days
+
+## Example Webhook Payloads
+
+<CodeGroup>
+```json Successful Payment (Automatic Processing)
+{
+  "event": "charge.success",
+  "data": {
+    "status": "success",
+    "reference": "TXN_1234567890",
+    "amount": 2200000,
+    "channel": "bank",
+    "paid_at": "2024-03-15T10:30:00.000Z",
+    "customer": {
+      "email": "user@example.com",
+      "first_name": "John",
+      "last_name": "Doe"
+    },
+    "metadata": {
+      "telegram_id": "987654321",
+      "telegram_username": "johndoe",
+      "plan_type": "premium",
+      "plan_name": "Premium Plan",
+      "customer_email": "user@example.com"
+    }
+  }
+}
+```
+
+```json Payment Without Metadata (Manual Verification)
+{
+  "event": "charge.success",
+  "data": {
+    "status": "success",
+    "reference": "TXN_0987654321",
+    "amount": 500000,
+    "channel": "card",
+    "paid_at": "2024-03-15T11:00:00.000Z",
+    "customer": {
+      "email": "customer@example.com",
+      "first_name": "Jane"
+    },
+    "metadata": {}
+  }
+}
+```
+
+```json Payment with Custom Fields
+{
+  "event": "charge.success",
+  "data": {
+    "status": "success",
+    "reference": "TXN_5555555555",
+    "amount": 1500000,
+    "channel": "bank",
+    "paid_at": "2024-03-15T12:00:00.000Z",
+    "customer": {
+      "email": "user2@example.com",
+      "first_name": "Alice",
+      "last_name": "Smith"
+    },
+    "metadata": {
+      "custom_fields": [
+        {
+          "variable_name": "telegram_id",
+          "value": "123123123"
+        },
+        {
+          "variable_name": "plan_type",
+          "value": "monthly"
+        },
+        {
+          "variable_name": "customer_email",
+          "value": "alice@example.com"
+        }
+      ]
+    }
+  }
+}
+```
+</CodeGroup>
+
+## Error Scenarios
+
+### Missing Telegram ID
+
+**Webhook Payload:**
+```json
+{
+  "event": "charge.success",
+  "data": {
+    "reference": "TXN_NO_METADATA",
+    "metadata": {}
+  }
+}
+```
+
+**Response:**
+```json
+{
+  "status": "received",
+  "message": "Payment received but requires manual verification (no telegram_id in metadata)"
+}
+```
+
+**Consequence:** User must manually verify payment using `/verify_*` commands in Telegram bot.
+
+### Duplicate Reference
+
+**Condition:** Reference already exists in database
+
+**Response:**
+```json
+{
+  "status": "already processed"
+}
+```
+
+**Consequence:** No action taken, idempotent behavior.
+
+### Invite Link Creation Failure
+
+**Condition:** Telegram API fails to create invite link
+
+**Response:**
+```json
+{
+  "error": "Failed to create invite link"
+}
+```
+
+**HTTP Status:** `500`
+
+### Database Save Failure
+
+**Condition:** Prisma throws error during subscription creation
+
+**Response:**
+```json
+{
+  "error": "Failed to save subscription"
+}
+```
+
+**HTTP Status:** `500`
+
+## Security Best Practices
+
+1. **Always Verify Signatures**: Never process webhooks without signature verification
+2. **Use HTTPS Only**: Paystack only delivers webhooks to HTTPS endpoints
+3. **Keep Secret Key Secure**: Store in environment variables, never commit to source control
+4. **Implement Idempotency**: Always check for duplicate references
+5. **Log Suspicious Activity**: Monitor for invalid signatures or unusual patterns
+
+## Testing
+
+Paystack provides webhook testing tools in the dashboard:
+
+1. Navigate to Settings > Webhooks
+2. Use "Send Test" to trigger test events
+3. Test signature verification with known payloads
+
+<Warning>
+  Test webhooks use a different signature than production. Update your secret key accordingly.
+</Warning>
+
+## Monitoring
+
+Key metrics to monitor:
+
+- Signature verification failures (potential security issue)
+- Processing time (should be < 5 seconds)
+- Failed invite link creation rate
+- Database save failure rate
+- Manual verification rate (missing telegram_id)
+
+## Troubleshooting
+
+<Accordion title="Webhook not receiving events">
+  1. Verify webhook URL is correct in Paystack dashboard
+  2. Ensure endpoint is publicly accessible via HTTPS
+  3. Check Paystack webhook logs for delivery failures
+  4. Verify firewall rules allow Paystack IPs
+</Accordion>
+
+<Accordion title="401 Unauthorized errors">
+  1. Verify `PAYSTACK_SECRET_KEY` environment variable is set correctly
+  2. Check that you're using the correct secret key (test vs. live)
+  3. Ensure raw request body is used for signature verification
+  4. Verify signature header name is `x-paystack-signature`
+</Accordion>
+
+<Accordion title="Users not receiving invite links">
+  1. Check that `telegram_id` is included in payment metadata
+  2. Verify Telegram bot token is valid
+  3. Ensure user hasn't blocked the bot
+  4. Check Telegram API rate limits
+</Accordion>

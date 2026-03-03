@@ -1,0 +1,236 @@
+---
+title: 'Create Payment Link'
+api: 'POST /api/payment/link'
+description: 'Creates a Paystack payment link with bank transfer only'
+---
+
+## Overview
+
+This endpoint initializes a Paystack payment transaction and returns an authorization URL for the user to complete payment via bank transfer. The endpoint creates a payment link tied to a specific Telegram user and subscription plan.
+
+## Authentication
+
+No authentication required. This is a public endpoint called from the Telegram bot.
+
+## Request
+
+### Headers
+
+<ParamField header="Content-Type" type="string" required>
+  Must be `application/json`
+</ParamField>
+
+### Body Parameters
+
+<ParamField body="telegramId" type="string" required>
+  The Telegram user ID of the subscriber
+</ParamField>
+
+<ParamField body="planType" type="string" required>
+  The subscription plan type. Must be one of:
+  - `basic` - Basic VIP (NGN 5,000, 7 days)
+  - `biweekly` - Bi-Weekly VIP (NGN 10,000, 14 days)
+  - `monthly` - Monthly VIP (NGN 15,000, 30 days)
+  - `premium` - Premium VIP + Copier (NGN 22,000, 14 days)
+  - `promo` - Promo VIP (NGN 3,000, 7 days)
+</ParamField>
+
+<ParamField body="telegramUsername" type="string">
+  The Telegram username (optional)
+</ParamField>
+
+<ParamField body="email" type="string">
+  Customer email address. If not provided, defaults to `customer_{telegramId}@example.com`
+</ParamField>
+
+## Response
+
+### Success Response (200)
+
+<ResponseField name="success" type="boolean">
+  Always `true` on success
+</ResponseField>
+
+<ResponseField name="authorizationUrl" type="string">
+  The Paystack payment URL where the user should be redirected
+</ResponseField>
+
+<ResponseField name="reference" type="string">
+  Unique Paystack transaction reference ID
+</ResponseField>
+
+<ResponseField name="plan" type="string">
+  The selected plan type
+</ResponseField>
+
+<ResponseField name="amount" type="number">
+  Transaction amount in kobo (Nigerian currency: 100 kobo = 1 Naira)
+</ResponseField>
+
+### Error Responses
+
+<ResponseField name="error" type="string">
+  Error message describing what went wrong
+</ResponseField>
+
+<ResponseField name="details" type="string">
+  Additional error details from Paystack (only included in 500 errors)
+</ResponseField>
+
+## Status Codes
+
+- **200** - Payment link created successfully
+- **400** - Missing required fields (telegramId or planType)
+- **500** - Failed to create payment link or internal server error
+
+## Payment Configuration
+
+<Note>
+  The payment link is configured with the following Paystack settings:
+  - **Channel**: Bank transfer only (`channels: ['bank_transfer']`)
+  - **Currency**: Nigerian Naira (NGN)
+  - **Metadata**: Includes product info, plan details, Telegram ID, and custom fields
+</Note>
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://your-domain.com/api/payment/link \
+  -H "Content-Type: application/json" \
+  -d '{
+    "telegramId": "123456789",
+    "telegramUsername": "johndoe",
+    "planType": "premium",
+    "email": "john@example.com"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('/api/payment/link', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    telegramId: '123456789',
+    telegramUsername: 'johndoe',
+    planType: 'premium',
+    email: 'john@example.com'
+  })
+});
+
+const data = await response.json();
+console.log(data.authorizationUrl);
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-domain.com/api/payment/link',
+    json={
+        'telegramId': '123456789',
+        'telegramUsername': 'johndoe',
+        'planType': 'premium',
+        'email': 'john@example.com'
+    }
+)
+
+data = response.json()
+print(data['authorizationUrl'])
+```
+
+</CodeGroup>
+
+### Success Response Example
+
+```json
+{
+  "success": true,
+  "authorizationUrl": "https://checkout.paystack.com/abc123xyz",
+  "reference": "ref_abc123xyz789",
+  "plan": "premium",
+  "amount": 2200000
+}
+```
+
+### Error Response Examples
+
+<Expandable title="400 - Missing Required Fields">
+
+```json
+{
+  "error": "Missing required fields: telegramId, planType"
+}
+```
+
+</Expandable>
+
+<Expandable title="500 - Failed to Create Payment Link">
+
+```json
+{
+  "error": "Failed to create payment link",
+  "details": "Invalid API key"
+}
+```
+
+</Expandable>
+
+<Expandable title="500 - Internal Server Error">
+
+```json
+{
+  "error": "Internal server error"
+}
+```
+
+</Expandable>
+
+## Metadata Stored in Transaction
+
+The following metadata is attached to the Paystack transaction:
+
+<ResponseField name="product" type="string">
+  Always set to `telegram_bot_subscription`
+</ResponseField>
+
+<ResponseField name="plan_type" type="string">
+  The selected plan type
+</ResponseField>
+
+<ResponseField name="telegram_id" type="string">
+  Telegram user ID
+</ResponseField>
+
+<ResponseField name="telegram_username" type="string">
+  Telegram username or 'unknown'
+</ResponseField>
+
+<ResponseField name="plan_name" type="string">
+  Capitalized plan name (e.g., "Premium VIP + Copier")
+</ResponseField>
+
+<ResponseField name="customer_email" type="string">
+  Customer email address
+</ResponseField>
+
+<ResponseField name="custom_fields" type="array">
+  Array of custom fields with display names for Paystack dashboard:
+  - Plan Type
+  - Telegram ID
+  - Customer Email
+</ResponseField>
+
+## Implementation Notes
+
+<Warning>
+  This endpoint requires the `PAYSTACK_SECRET_KEY` environment variable to be configured. The transaction will fail if the API key is invalid or missing.
+</Warning>
+
+- The amount is automatically calculated from the plan type using the `PLANS` configuration
+- Payment channel is restricted to bank transfer only
+- The transaction reference from Paystack should be stored for later verification
+- Users are redirected to the authorization URL to complete payment

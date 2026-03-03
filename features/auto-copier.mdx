@@ -1,0 +1,645 @@
+---
+title: MT5 Auto Copier
+description: Automatically copy VIP signals to your MT5 account 24/7
+---
+
+## Overview
+
+The **MT5 Auto Copier** is a premium feature that automatically copies every trade from the VIP channel to your MetaTrader 5 account in real-time. The bot runs 24/7 on our servers, executing trades instantly even when your phone is off or you have no internet connection.
+
+<Info>
+**Premium Only Feature**
+
+The MT5 Auto Copier is exclusively available to Premium VIP subscribers (₦22,000 / 14 days). Manual plan subscribers must copy trades themselves.
+</Info>
+
+## Why Use Auto Copier?
+
+<CardGroup cols={2}>
+  <Card title="24/7 Operation" icon="clock">
+    Trades are copied even while you sleep, work, or have no internet
+  </Card>
+  
+  <Card title="Instant Execution" icon="bolt">
+    Trades execute in milliseconds for optimal entry prices
+  </Card>
+  
+  <Card title="Zero Effort" icon="hand">
+    Completely hands-free - no manual work required
+  </Card>
+  
+  <Card title="Never Miss Trades" icon="bell">
+    The bot never sleeps or misses a signal
+  </Card>
+  
+  <Card title="Phone OFF" icon="mobile">
+    Works even when your phone is turned off
+  </Card>
+  
+  <Card title="Better Profits" icon="chart-line">
+    Instant execution = better entry prices = more profit
+  </Card>
+</CardGroup>
+
+### Manual Trading Problems
+
+Without the Auto Copier:
+- ❌ You must watch Telegram 24/7 for new signals
+- ❌ You might miss trades while sleeping or at work
+- ❌ Manual copying = slow execution = worse entry prices
+- ❌ Stressful - always checking your phone
+- ❌ Human error - copying wrong lot sizes or symbols
+
+### Auto Copier Benefits
+
+With the Auto Copier:
+- ✅ Trades copied automatically to your MT5
+- ✅ Instant execution - better entry prices
+- ✅ Sleep peacefully - bot works while you rest
+- ✅ Phone data OFF? No problem!
+- ✅ At work? Bot keeps trading!
+- ✅ Zero stress - just check profits at end of day
+
+---
+
+## Requirements
+
+<Warning>
+**Critical Requirements - Read Carefully**
+
+Your MT5 account MUST meet these requirements or the Auto Copier will NOT work:
+</Warning>
+
+<Steps>
+  <Step title="Active Premium Subscription">
+    You must have an active Premium VIP subscription (₦22,000 / 14 days)
+  </Step>
+  
+  <Step title="Headway Broker MT5 Account">
+    **Broker:** Headway
+    
+    **Server:** headway-real
+    
+    **Region:** London
+    
+    **Account Type:** MT5 (NOT MT4)
+  </Step>
+  
+  <Step title="CENT Account Required">
+    ❌ **Standard Account** - WILL NOT WORK
+    
+    ✅ **Cent Account** - REQUIRED
+    
+    The copier only works with Cent accounts due to lot size calculations.
+  </Step>
+  
+  <Step title="Account Credentials">
+    You'll need:
+    - MT5 account number (e.g., 123456789)
+    - MT5 account password (investor or master password)
+    - Server name (headway-real)
+  </Step>
+</Steps>
+
+<Tip>
+**Don't have a Headway account?**
+
+Create one and get a **$100 bonus**:
+
+👉 [Sign up here](https://headway.partners/user/signup?hwp=82067c)
+
+Make sure to open a **CENT ACCOUNT** during registration!
+</Tip>
+
+---
+
+## Setup Process
+
+After purchasing a Premium plan, the bot automatically guides you through setup.
+
+### Step 1: Start Setup
+
+The bot will prompt you automatically after Premium payment verification:
+
+```
+🤖 Copier Access Detected!
+
+Let's set up your MT5 Copier.
+Please send your MT5 Account Number to begin!
+```
+
+Or manually start setup anytime:
+
+```
+/mt5setup
+```
+
+### Step 2: Provide MT5 Account Number
+
+Send your MT5 account number (numbers only):
+
+```
+123456789
+```
+
+<Note>
+This is your MT5 login number, typically 8-9 digits. You can find it in your MT5 app under Account Settings.
+</Note>
+
+### Step 3: Provide Password
+
+Send your MT5 account password:
+
+```
+YourPassword123!
+```
+
+<Warning>
+**Security:**
+
+- Your password is encrypted using AES-256-CBC before storage
+- It's never stored in plain text
+- Only used to connect your account to the copier
+- You can change your MT5 password later and update the bot
+</Warning>
+
+### Step 4: Confirm Details
+
+The bot displays your account details for confirmation:
+
+```
+📋 Confirm Your MT5 Details:
+
+━━━━━━━━━━━━━━━━━━━
+
+🔢 Account: 123456789
+🔐 Password: *********** (encrypted)
+🏢 Server: headway-real
+🌍 Region: London
+
+━━━━━━━━━━━━━━━━━━━
+
+Is this correct?
+```
+
+Click **✅ Confirm** to proceed or **❌ Cancel** to restart.
+
+### Step 5: Automatic Configuration
+
+The bot connects to MetaCopier API and:
+
+1. Creates your account in the MetaCopier system
+2. Links your account to the master trading account
+3. Configures default copier settings
+4. Activates the copier
+
+```
+⚙️ Setting up copier...
+
+[▓▓▓▓▓▓▓▓▓▓] 100%
+
+✅ MT5 Auto Copier Activated!
+
+Your account is now linked and ready to copy trades 24/7!
+```
+
+<Steps>
+  <Step title="Account Created">
+    Your MT5 account is registered in MetaCopier
+  </Step>
+  
+  <Step title="Copier Linked">
+    Your account is linked to the master account
+  </Step>
+  
+  <Step title="Settings Applied">
+    Default settings configured (customizable later)
+  </Step>
+  
+  <Step title="Copier Active">
+    Trades now copy automatically 24/7!
+  </Step>
+</Steps>
+
+---
+
+## Default Copier Settings
+
+When first set up, your copier uses these default settings:
+
+| Setting | Default Value | Description |
+|---------|---------------|-------------|
+| **Lot Size** | 0.01 | Your base lot size per trade |
+| **Multiplier** | 1.0x | Calculated as lotSize / 0.01 |
+| **Max Lot Size** | 0.02 | Maximum lot size per single position |
+| **Maximum Lot** | 0.2 | Maximum total exposure across all trades |
+| **Max Positions** | 8 | Maximum number of open trades (TP1 only) |
+| **Copy Stop Loss** | ✅ Enabled | Copy SL from master account |
+| **Copy Take Profit** | ✅ Enabled | Copy TP from master account |
+| **TP2 Enabled** | ❌ Disabled | Don't copy TP2 trades |
+| **Magic Number** | 123456 | Trade identification number |
+| **Scaling** | No Scaling | Copy exact lot sizes |
+
+<Info>
+You can customize all these settings after setup using `/settings`
+</Info>
+
+---
+
+## Customizing Settings
+
+After initial setup, you can modify copier settings to match your risk tolerance.
+
+### View/Change Settings
+
+Send the settings command:
+
+```
+/settings
+```
+
+The bot displays an interactive menu:
+
+```
+⚙️ Copier Settings
+
+━━━━━━━━━━━━━━━━━━━
+
+Configure your trade copying settings:
+
+━━━━━━━━━━━━━━━━━━━
+
+[📏 Lot Size: 0.01]
+[📊 Max Lot: 0.02]
+[🔢 Max Positions: 8]
+[🎯 Copy SL: ✅]
+[🎯 Copy TP: ✅]
+[🎯 TP2: ❌]
+```
+
+### Adjustable Settings
+
+<AccordionGroup>
+  <Accordion title="📏 Lot Size (Base Trade Size)">
+    **What it does:** Sets your base lot size for each trade
+    
+    **Options:**
+    - 0.01 (Conservative - recommended for small accounts)
+    - 0.02 (Moderate)
+    - 0.03 (Aggressive)
+    - Custom (set your own)
+    
+    **Example:**
+    - Master opens 0.10 lot
+    - Your lot size: 0.01
+    - Multiplier: 1.0x
+    - You open: 0.01 lot
+    
+    **Recommendation:** Start with 0.01 for $100-500 accounts
+  </Accordion>
+  
+  <Accordion title="📊 Max Lot Size (Per Position Limit)">
+    **What it does:** Maximum lot size for any single trade
+    
+    **Options:**
+    - 0.02 (Conservative)
+    - 0.05 (Moderate)
+    - 0.10 (Aggressive)
+    - Custom
+    
+    **Purpose:** Prevents a single trade from using too much of your account balance
+    
+    **Recommendation:** Set to 2x your base lot size (e.g., if lot size is 0.01, set max to 0.02)
+  </Accordion>
+  
+  <Accordion title="🔢 Max Open Positions">
+    **What it does:** Maximum number of trades that can be open at once
+    
+    **Options:**
+    - 8 positions (TP1 only - recommended)
+    - 10 positions (TP1 + TP2 trades)
+    
+    **TP1 vs TP2:**
+    - **TP1:** First take profit level (main trades)
+    - **TP2:** Second take profit level (extended trades)
+    
+    **Recommendation:**
+    - Start with 8 (TP1 only) for lower risk
+    - Switch to 10 if you want to capture TP2 trades
+  </Accordion>
+  
+  <Accordion title="📈 Maximum Lot (Total Exposure)">
+    **What it does:** Maximum total lot size across all open trades combined
+    
+    **Default:** 0.2
+    
+    **Example:**
+    - You have 5 trades open
+    - Trade 1: 0.05 lot
+    - Trade 2: 0.03 lot
+    - Trade 3: 0.04 lot
+    - Trade 4: 0.05 lot
+    - Trade 5: 0.03 lot
+    - Total: 0.20 lot (at limit, no new trades until one closes)
+    
+    **Recommendation:** Set based on your account size (0.2 for &lt;$500, 0.5 for $500-1000)
+  </Accordion>
+  
+  <Accordion title="🎯 Copy Stop Loss">
+    **What it does:** Copy the stop loss (SL) from master trades
+    
+    **Options:**
+    - ✅ Enabled (recommended)
+    - ❌ Disabled (not recommended)
+    
+    **Recommendation:** Always keep enabled to protect your account from large losses
+  </Accordion>
+  
+  <Accordion title="🎯 Copy Take Profit">
+    **What it does:** Copy the take profit (TP) from master trades
+    
+    **Options:**
+    - ✅ Enabled (recommended)
+    - ❌ Disabled
+    
+    **Recommendation:** Keep enabled to automatically close winning trades
+  </Accordion>
+  
+  <Accordion title="🎯 TP2 Trades">
+    **What it does:** Enable copying of TP2 (second take profit) trades
+    
+    **Options:**
+    - ❌ Disabled (8 max positions - TP1 only)
+    - ✅ Enabled (10 max positions - TP1 + TP2)
+    
+    **When enabled:**
+    - Max open positions increases from 8 to 10
+    - You'll copy both TP1 and TP2 trades
+    - Higher potential profit but more exposure
+    
+    **Recommendation:**
+    - Beginners: Keep disabled
+    - Experienced traders: Enable for more profit opportunities
+  </Accordion>
+</AccordionGroup>
+
+### Saving Changes
+
+After adjusting settings, click **💾 Save Changes** to apply them immediately to your copier.
+
+<Warning>
+Settings changes take effect immediately. Any new trades opened after saving will use the new settings.
+</Warning>
+
+---
+
+## How It Works
+
+### Trade Copying Flow
+
+```mermaid
+sequenceDiagram
+    participant Master as Master Account
+    participant MC as MetaCopier
+    participant Your as Your MT5
+    
+    Master->>MC: Opens trade (e.g., 0.10 lot)
+    MC->>MC: Calculate your lot size based on multiplier
+    MC->>Your: Execute trade (e.g., 0.01 lot)
+    Note over Your: Trade appears in your MT5
+    Master->>MC: Closes trade
+    MC->>Your: Close matching trade
+    Note over Your: Trade closed automatically
+```
+
+### Scaling: No Scaling
+
+The copier uses **"No Scaling"** mode, which means:
+
+- Master's lot size is **irrelevant**
+- Your lot size is calculated: `lotSize * multiplier`
+- Consistent position sizes regardless of master's lot
+
+**Example:**
+- Master opens: 0.50 lot
+- Your lot size: 0.01
+- Your multiplier: 1.0x
+- You open: 0.01 lot (NOT 0.50)
+
+<Info>
+**Why No Scaling?**
+
+The master account trades large lot sizes that would be too risky for most users. "No Scaling" lets you trade safe sizes regardless of master's position size.
+</Info>
+
+### Magic Number
+
+All copied trades use **Magic Number 123456** for identification.
+
+- This helps the copier track which trades it opened
+- Don't manually close trades with this magic number
+- You can manually trade with different magic numbers
+
+---
+
+## Monitoring Your Copier
+
+### Check Status
+
+View your copier status anytime:
+
+```
+/mystats
+```
+
+Example response:
+
+```
+🤖 MT5 Auto Copier Status
+
+━━━━━━━━━━━━━━━━━━━
+
+✅ Status: ACTIVE
+🔢 Account: 123456789
+🏢 Server: headway-real
+🌍 Region: London
+
+━━━━━━━━━━━━━━━━━━━
+
+⚙️ Current Settings:
+📏 Lot Size: 0.01
+📊 Multiplier: 1.0x
+📈 Max Lot: 0.02
+🔢 Max Positions: 8
+🎯 Copy SL: ✅
+🎯 Copy TP: ✅
+🎯 TP2: ❌
+
+━━━━━━━━━━━━━━━━━━━
+
+💼 Subscription:
+📅 Expires: January 15, 2026
+⏰ Days Remaining: 12
+
+━━━━━━━━━━━━━━━━━━━
+
+Your copier is working 24/7!
+```
+
+### Check Subscription
+
+Verify your Premium subscription is active:
+
+```
+/status
+```
+
+<Warning>
+If your Premium subscription expires, the copier will be **automatically disabled**. Renew your Premium plan to reactivate the copier.
+</Warning>
+
+---
+
+## Troubleshooting
+
+### Copier Not Copying Trades
+
+<Steps>
+  <Step title="Check Subscription">
+    Ensure your Premium subscription is active:
+    ```
+    /status
+    ```
+    
+    If expired, buy a new Premium plan:
+    ```
+    /pay
+    ```
+  </Step>
+  
+  <Step title="Verify Copier Status">
+    Check if copier is active:
+    ```
+    /mystats
+    ```
+    
+    Status should show "ACTIVE"
+  </Step>
+  
+  <Step title="Check MT5 Connection">
+    - Open your MT5 app
+    - Ensure you're connected to the server
+    - Check if you have sufficient margin
+  </Step>
+  
+  <Step title="Verify Account Type">
+    Make sure you're using a **CENT ACCOUNT**
+    
+    Standard accounts will not work
+  </Step>
+  
+  <Step title="Contact Support">
+    If still not working, contact @pearsignals with:
+    - Your Telegram username
+    - MT5 account number
+    - Screenshot of `/mystats`
+  </Step>
+</Steps>
+
+### "Setup Not Available" Error
+
+**Cause:** You don't have an active Premium subscription
+
+**Solution:**
+1. Purchase Premium plan (₦22,000)
+2. Complete payment verification
+3. Run `/mt5setup` again
+
+### "Already Set Up" Message
+
+Your copier is already configured and active. Use `/settings` to modify settings or `/mystats` to view status.
+
+### Trades Opening with Wrong Lot Size
+
+1. Check your lot size setting: `/settings`
+2. Verify multiplier calculation
+3. Ensure max lot size isn't limiting your trades
+4. Contact support if issue persists
+
+### Password Changed
+
+If you changed your MT5 password:
+
+1. Contact @pearsignals
+2. Provide new password
+3. Admin will update the copier configuration
+
+---
+
+## When Copier Stops
+
+The copier automatically stops when:
+
+1. **Premium subscription expires** - Renew to reactivate
+2. **You manually disable it** - Contact admin to re-enable
+3. **MT5 account credentials change** - Update password with admin
+4. **Insufficient margin** - Add funds to your MT5 account
+5. **Account banned/suspended** - Contact broker to resolve
+
+<Warning>
+**Subscription Expiry:**
+
+When your Premium subscription expires:
+- Copier is automatically disabled
+- No new trades will be copied
+- Existing open trades remain open
+- Renew Premium to reactivate the copier
+</Warning>
+
+---
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Start Small" icon="seedling">
+    Begin with 0.01 lot size and 8 max positions to minimize risk
+  </Card>
+  
+  <Card title="Monitor Regularly" icon="chart-line">
+    Check `/mystats` daily to ensure copier is active
+  </Card>
+  
+  <Card title="Sufficient Margin" icon="money-bill">
+    Keep enough funds in MT5 to handle multiple trades (recommended: $200+)
+  </Card>
+  
+  <Card title="Renew Early" icon="calendar">
+    Renew your Premium subscription before it expires to avoid downtime
+  </Card>
+</CardGroup>
+
+<Tip>
+**Pro Tip:** Enable TP2 trades (10 max positions) after you're comfortable with the copier and have seen consistent profits with TP1-only trades.
+</Tip>
+
+---
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Subscription Plans" icon="gem" href="/features/subscription-plans">
+    View Premium plan pricing
+  </Card>
+  
+  <Card title="Payment Flow" icon="credit-card" href="/features/payment-flow">
+    How to purchase Premium
+  </Card>
+  
+  <Card title="Bot Commands" icon="terminal" href="/guides/bot-commands">
+    Learn all copier commands
+  </Card>
+  
+  <Card title="FAQ" icon="question" href="/support/faq">
+    Common questions answered
+  </Card>
+</CardGroup>

@@ -1,0 +1,212 @@
+---
+title: 'Introduction'
+description: 'Automate your Telegram channel subscriptions with payment verification and auto-copier bot'
+icon: 'house'
+---
+
+## Welcome to Telegram Subscription Manager
+
+A fully automated Telegram bot system that streamlines channel subscriptions with Paystack payment integration. Users pay, verify their payment, and instantly receive access to your private Telegram channel. Expired subscriptions are automatically removed.
+
+<CardGroup cols={2}>
+  <Card
+    title="Quick Start"
+    icon="rocket"
+    href="/quickstart"
+  >
+    Get your bot running in under 10 minutes
+  </Card>
+  <Card
+    title="Installation Guide"
+    icon="download"
+    href="/installation"
+  >
+    Complete setup with prerequisites and configuration
+  </Card>
+  <Card
+    title="Deployment Guide"
+    icon="cloud"
+    href="/deployment/vercel"
+  >
+    Deploy your bot to production with Vercel
+  </Card>
+  <Card
+    title="API Reference"
+    icon="book"
+    href="/api/telegram-webhook"
+  >
+    Explore webhook endpoints and integrations
+  </Card>
+</CardGroup>
+
+## Key Features
+
+### Multiple Subscription Plans
+
+Offer flexible pricing options to your users:
+
+- **Basic Plan**: ₦5,000 for 7 days of VIP access
+- **Bi-Weekly Plan**: ₦10,000 for 14 days of VIP access  
+- **Monthly Plan**: ₦15,000 for 30 days of VIP access
+- **Premium Plan**: ₦22,000 for 14 days with Auto Copier Bot access
+
+<Note>
+  Plans are fully configurable in `src/lib/config.ts`. Customize pricing, duration, and features to match your business needs.
+</Note>
+
+### Automated Workflows
+
+<Steps>
+  <Step title="Payment Verification">
+    Users pay via Paystack and submit their transaction reference. The bot automatically verifies payment authenticity and amount.
+  </Step>
+  <Step title="Instant Access">
+    Once verified, the bot generates a one-time invite link and grants immediate channel access.
+  </Step>
+  <Step title="Auto-Removal">
+    A scheduled cron job runs hourly to check for expired subscriptions and automatically removes users from the channel.
+  </Step>
+  <Step title="Smart Renewal">
+    Returning users who were previously removed are automatically unbanned when they repay.
+  </Step>
+</Steps>
+
+### Premium Auto Copier Feature
+
+For Premium subscribers, the bot includes an advanced MT5 trading copier:
+
+- **Automatic Trade Copying**: Trades from your master account are instantly replicated to users' MT5 accounts
+- **24/7 Operation**: Works continuously even when users' phones are offline
+- **Configurable Settings**: Users can adjust lot sizes, max positions, and risk parameters
+- **MetaCopier Integration**: Built on reliable MetaCopier infrastructure
+
+<Warning>
+  The Auto Copier requires MetaCopier API credentials. Premium plan users must provide valid MT5 account credentials (Cent accounts only).
+</Warning>
+
+## Tech Stack
+
+Built with modern, production-ready technologies:
+
+| Component | Technology |
+|-----------|------------|
+| **Framework** | Next.js 16 (App Router) |
+| **Database** | MongoDB with Prisma ORM |
+| **Payment Processing** | Paystack API |
+| **Bot Communication** | Telegram Bot API (HTTP) |
+| **Deployment** | Vercel with Cron Jobs |
+| **Type Safety** | TypeScript |
+
+## Security Features
+
+Built with security as a priority:
+
+<CardGroup cols={2}>
+  <Card title="Reference Uniqueness" icon="shield-check">
+    Prevents double redemption of payment references
+  </Card>
+  <Card title="Rate Limiting" icon="gauge-high">
+    Blocks users after 4 failed verification attempts for 1 hour
+  </Card>
+  <Card title="Webhook Verification" icon="signature">
+    Validates Paystack webhook signatures
+  </Card>
+  <Card title="Protected Endpoints" icon="lock">
+    Cron jobs secured with bearer token authentication
+  </Card>
+</CardGroup>
+
+## User Flow
+
+Here's how a typical user journey works:
+
+```mermaid
+graph TD
+    A[User sends /start] --> B[User sends /pay]
+    B --> C[User provides email]
+    C --> D[Bot shows payment buttons]
+    D --> E[User makes payment via Paystack]
+    E --> F[User copies transaction reference]
+    F --> G[User sends /verify_basic REF or /verify_premium REF]
+    G --> H{Payment Valid?}
+    H -->|Yes| I[Bot verifies with Paystack API]
+    I --> J{Amount Correct?}
+    J -->|Yes| K{User Previously Banned?}
+    K -->|Yes| L[Unban user]
+    K -->|No| M[Create invite link]
+    L --> M
+    M --> N[Save subscription to database]
+    N --> O[Send invite link to user]
+    O --> P[User joins channel]
+    H -->|No| Q[Show error message]
+    J -->|No| Q
+```
+
+## Bot Commands
+
+Users interact with the bot using these commands:
+
+| Command | Description |
+|---------|-------------|
+| `/start` | Welcome message with plan details and payment instructions |
+| `/pay` | Collect email and generate payment links for all plans |
+| `/verify_basic <ref>` | Verify Basic plan payment (₦5,000, 7 days) |
+| `/verify_biweekly <ref>` | Verify Bi-Weekly plan payment (₦10,000, 14 days) |
+| `/verify_monthly <ref>` | Verify Monthly plan payment (₦15,000, 30 days) |
+| `/verify_premium <ref>` | Verify Premium plan payment (₦22,000, 14 days + copier) |
+| `/verify_promo <ref>` | Verify promo code payment (₦3,000, 7 days) |
+| `/status` | Check current subscription status and expiry date |
+| `/mt5setup` | Setup MT5 account for Auto Copier (Premium only) |
+| `/settings` | Configure copier settings (Premium only) |
+| `/mystats` | View copier status and statistics (Premium only) |
+| `/help` | Display help message with instructions |
+
+<Info>
+  Admin-only commands include `/broadcast`, `/broadcast_active`, `/broadcast_premium`, `/broadcast_promo`, `/botstats`, and `/checkuser`.
+</Info>
+
+## Why Use This Bot?
+
+<AccordionGroup>
+  <Accordion title="Save Time with Automation">
+    Eliminate manual verification and channel management. The bot handles everything from payment verification to access control automatically.
+  </Accordion>
+  <Accordion title="Reduce Payment Fraud">
+    With Paystack integration and reference uniqueness checks, you can be confident that every subscription is legitimate and paid for.
+  </Accordion>
+  <Accordion title="Scale Your Business">
+    Handle hundreds of subscribers without additional workload. The system scales automatically with your growth.
+  </Accordion>
+  <Accordion title="Monetize Your Expertise">
+    Turn your Telegram channel into a recurring revenue stream with flexible subscription plans.
+  </Accordion>
+  <Accordion title="Premium Features for Power Users">
+    Offer advanced MT5 auto-copying capabilities to differentiate your premium tier and justify higher pricing.
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card
+    title="Quick Start"
+    icon="bolt"
+    href="/quickstart"
+  >
+    Deploy your bot in minutes
+  </Card>
+  <Card
+    title="Installation"
+    icon="wrench"
+    href="/installation"
+  >
+    Complete setup instructions
+  </Card>
+  <Card
+    title="Configuration"
+    icon="gear"
+    href="/configuration/environment-variables"
+  >
+    Customize plans and settings
+  </Card>
+</CardGroup>

@@ -1,0 +1,384 @@
+---
+title: 'Deploy to Vercel'
+description: 'Deploy your Telegram Subscription Manager to Vercel with automated cron jobs'
+icon: 'rocket'
+---
+
+## Overview
+
+Vercel provides the ideal hosting platform for the Telegram Subscription Manager with built-in support for Next.js, serverless functions, and cron jobs. This guide walks you through the complete deployment process.
+
+## Prerequisites
+
+Before deploying to Vercel, ensure you have:
+
+<Check>
+- Completed [Database Setup](/deployment/database-setup)
+- Completed [Telegram Bot Setup](/deployment/telegram-setup)
+- Completed [Paystack Configuration](/deployment/paystack-setup)
+- A GitHub account (for connecting your repository)
+- Your project pushed to a Git repository
+</Check>
+
+## Deployment Steps
+
+<Steps>
+  <Step title="Push Code to GitHub">
+    Ensure your code is in a Git repository and pushed to GitHub.
+
+    ```bash
+    git init
+    git add .
+    git commit -m "Initial commit"
+    git branch -M main
+    git remote add origin https://github.com/yourusername/your-repo.git
+    git push -u origin main
+    ```
+
+    <Warning>
+      Never commit your `.env.local` file! Ensure it's listed in `.gitignore` to prevent exposing sensitive credentials.
+    </Warning>
+  </Step>
+
+  <Step title="Import Project to Vercel">
+    1. Go to [vercel.com](https://vercel.com) and sign in
+    2. Click **"Add New Project"**
+    3. Import your GitHub repository
+    4. Select your repository from the list
+
+    Vercel will automatically detect that it's a Next.js project.
+  </Step>
+
+  <Step title="Configure Environment Variables">
+    Before deploying, add all required environment variables in the Vercel dashboard:
+
+    <Accordion title="View All Required Environment Variables">
+      | Variable | Description | Example |
+      |----------|-------------|----------|
+      | `TELEGRAM_BOT_TOKEN` | Your bot token from BotFather | `123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11` |
+      | `TELEGRAM_CHANNEL_ID` | Your private channel ID | `-1001234567890` |
+      | `PAYSTACK_SECRET_KEY` | Paystack secret key | `sk_live_abc123...` or `sk_test_abc123...` |
+      | `DATABASE_URL` | MongoDB connection string | `mongodb+srv://user:pass@cluster.mongodb.net/db` |
+      | `CRON_SECRET` | Random secret for cron security | `generate_a_random_secret_here` |
+      | `NEXT_PUBLIC_APP_URL` | Your Vercel deployment URL | `https://your-app.vercel.app` |
+    </Accordion>
+
+    <Info>
+      You can add environment variables in the Vercel dashboard under **Project Settings → Environment Variables**.
+    </Info>
+
+    <Tip>
+      Generate a strong `CRON_SECRET` using: `openssl rand -base64 32`
+    </Tip>
+  </Step>
+
+  <Step title="Deploy">
+    Click **"Deploy"** and Vercel will:
+    
+    - Install dependencies (`npm install`)
+    - Generate Prisma client (`prisma generate`)
+    - Build your Next.js application
+    - Deploy to a production URL
+
+    The build command in `package.json` automatically runs:
+    ```json
+    "build": "prisma generate && next build"
+    ```
+
+    <Note>
+      Your first deployment will take 2-3 minutes. Subsequent deployments are faster.
+    </Note>
+  </Step>
+
+  <Step title="Set Telegram Webhook">
+    Once deployed, set your bot's webhook to point to your Vercel deployment:
+
+    <CodeGroup>
+      ```bash cURL
+      curl "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook?url=https://your-app.vercel.app/api/telegram/webhook"
+      ```
+
+      ```text Browser
+      https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook?url=https://your-app.vercel.app/api/telegram/webhook
+      ```
+    </CodeGroup>
+
+    Replace:
+    - `<YOUR_BOT_TOKEN>` with your actual bot token
+    - `your-app.vercel.app` with your Vercel deployment URL
+
+    You should see a response:
+    ```json
+    {
+      "ok": true,
+      "result": true,
+      "description": "Webhook was set"
+    }
+    ```
+  </Step>
+
+  <Step title="Configure Cron Jobs">
+    Create a `vercel.json` file in your project root to configure the automated expiry check:
+
+    ```json vercel.json
+    {
+      "crons": [
+        {
+          "path": "/api/cron/remove-expired",
+          "schedule": "0 * * * *"
+        }
+      ]
+    }
+    ```
+
+    This configuration runs the expiry check **every hour** at minute 0.
+
+    <Info>
+      Vercel cron jobs use standard cron syntax. The schedule `0 * * * *` means "at minute 0 of every hour".
+    </Info>
+
+    After adding `vercel.json`, commit and push:
+    ```bash
+    git add vercel.json
+    git commit -m "Add cron job configuration"
+    git push
+    ```
+
+    Vercel will automatically redeploy and configure the cron job.
+  </Step>
+
+  <Step title="Verify Deployment">
+    Test your deployment by:
+
+    1. **Test the bot**: Send `/start` to your bot on Telegram
+    2. **Check webhook status**:
+       ```bash
+       curl "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/getWebhookInfo"
+       ```
+    3. **Verify cron job**: Check Vercel dashboard under **Deployments → Cron Jobs**
+
+    <Check>
+      Your bot should respond with the welcome message and payment instructions.
+    </Check>
+  </Step>
+</Steps>
+
+## Environment Variables Details
+
+### Generate CRON_SECRET
+
+The `CRON_SECRET` protects your cron endpoint from unauthorized access:
+
+```bash
+# Generate a secure random string
+openssl rand -base64 32
+```
+
+Add this value to both:
+- Your Vercel environment variables
+- Your local `.env.local` (for development)
+
+### Update NEXT_PUBLIC_APP_URL
+
+After deployment, update `NEXT_PUBLIC_APP_URL` to your actual Vercel URL:
+
+```text
+NEXT_PUBLIC_APP_URL=https://your-app.vercel.app
+```
+
+<Warning>
+  Don't forget to update the Telegram webhook URL if you change your Vercel domain!
+</Warning>
+
+## Cron Job Configuration
+
+The cron job at `/api/cron/remove-expired` runs every hour to:
+
+1. Find all expired subscriptions
+2. Remove users from the Telegram channel
+3. Send expiry notifications
+4. Mark subscriptions as removed in the database
+
+### Cron Schedule Options
+
+You can adjust the schedule in `vercel.json`:
+
+| Schedule | Runs |
+|----------|------|
+| `0 * * * *` | Every hour at minute 0 |
+| `*/30 * * * *` | Every 30 minutes |
+| `0 */6 * * *` | Every 6 hours |
+| `0 0 * * *` | Daily at midnight |
+
+<Tip>
+  For production, running every hour (`0 * * * *`) is recommended to ensure timely subscription expiry.
+</Tip>
+
+## Monitoring and Logs
+
+### View Deployment Logs
+
+1. Go to your Vercel dashboard
+2. Select your project
+3. Click **"Deployments"**
+4. Click on a deployment to view logs
+
+### View Function Logs
+
+For real-time debugging:
+
+1. Go to **Deployments → Functions**
+2. Click on a function (e.g., `/api/telegram/webhook`)
+3. View invocation logs and errors
+
+### View Cron Logs
+
+1. Go to **Deployments → Cron Jobs**
+2. See execution history and status
+3. Click on an execution to view logs
+
+<Info>
+  Vercel automatically retains logs for 7 days on the free tier, 30 days on Pro.
+</Info>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Bot Not Responding">
+    **Check webhook setup:**
+    ```bash
+    curl "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/getWebhookInfo"
+    ```
+
+    Verify:
+    - `url` matches your Vercel deployment
+    - `has_custom_certificate` is `false`
+    - `pending_update_count` is `0`
+    - `last_error_date` is not present
+
+    **If webhook is not set:**
+    ```bash
+    curl "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook?url=https://your-app.vercel.app/api/telegram/webhook"
+    ```
+  </Accordion>
+
+  <Accordion title="Environment Variables Not Working">
+    1. Go to **Project Settings → Environment Variables**
+    2. Verify all variables are present
+    3. Check for extra spaces or quotes
+    4. Ensure variables are set for **Production** environment
+    5. Redeploy after adding/changing variables
+
+    <Warning>
+      Changes to environment variables require a new deployment to take effect!
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Cron Job Not Running">
+    **Check cron job status:**
+    1. Go to Vercel dashboard → **Deployments → Cron Jobs**
+    2. Verify the cron job is listed
+    3. Check execution history for errors
+
+    **Common issues:**
+    - `CRON_SECRET` mismatch (must match in environment variables)
+    - Function timeout (increase in Vercel settings)
+    - Database connection errors (check `DATABASE_URL`)
+
+    **Test cron endpoint manually:**
+    ```bash
+    curl -H "Authorization: Bearer YOUR_CRON_SECRET" \
+      https://your-app.vercel.app/api/cron/remove-expired
+    ```
+  </Accordion>
+
+  <Accordion title="Build Failures">
+    **Check build logs:**
+    1. Go to **Deployments**
+    2. Click on the failed deployment
+    3. View the build logs
+
+    **Common causes:**
+    - Missing `DATABASE_URL` (Prisma needs it at build time)
+    - TypeScript errors
+    - Missing dependencies
+
+    **Solution:**
+    Ensure `DATABASE_URL` is set in environment variables before deploying.
+  </Accordion>
+
+  <Accordion title="Database Connection Errors">
+    If you see "Can't reach database server" errors:
+
+    1. **Verify MongoDB Atlas IP whitelist:**
+       - Go to MongoDB Atlas → Network Access
+       - Ensure `0.0.0.0/0` is whitelisted (allows Vercel to connect)
+
+    2. **Check DATABASE_URL format:**
+       ```text
+       mongodb+srv://username:password@cluster.mongodb.net/database?retryWrites=true&w=majority
+       ```
+
+    3. **Test connection locally:**
+       ```bash
+       npx prisma db push
+       ```
+  </Accordion>
+</AccordionGroup>
+
+## Custom Domain (Optional)
+
+To use a custom domain instead of `*.vercel.app`:
+
+<Steps>
+  <Step title="Add Domain in Vercel">
+    1. Go to **Project Settings → Domains**
+    2. Enter your custom domain
+    3. Follow DNS configuration instructions
+  </Step>
+
+  <Step title="Update Environment Variables">
+    Update `NEXT_PUBLIC_APP_URL` to your custom domain:
+    ```text
+    NEXT_PUBLIC_APP_URL=https://yourdomain.com
+    ```
+  </Step>
+
+  <Step title="Update Telegram Webhook">
+    Set webhook to your custom domain:
+    ```bash
+    curl "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook?url=https://yourdomain.com/api/telegram/webhook"
+    ```
+  </Step>
+</Steps>
+
+## Redeployment
+
+To redeploy your application:
+
+1. **Automatic**: Push changes to GitHub
+   ```bash
+   git add .
+   git commit -m "Update feature"
+   git push
+   ```
+   Vercel automatically deploys on every push to main branch.
+
+2. **Manual**: Trigger deployment in Vercel dashboard
+   - Go to **Deployments**
+   - Click **"Redeploy"** on any previous deployment
+
+<Tip>
+  Set up a development branch and configure Vercel to create preview deployments for pull requests!
+</Tip>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Test Your Bot" icon="telegram" href="/getting-started/testing">
+    Verify your deployment works correctly
+  </Card>
+  <Card title="Configure Plans" icon="dollar-sign" href="/customization/plans">
+    Customize subscription plans and pricing
+  </Card>
+</CardGroup>

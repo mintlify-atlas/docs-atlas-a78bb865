@@ -1,0 +1,154 @@
+---
+title: 'Payment Callback'
+api: 'POST /api/payment/callback'
+description: 'Handles payment callback from success page'
+---
+
+## Overview
+
+This endpoint receives payment callbacks from the success page after a user completes payment. It serves as a notification endpoint only - actual payment verification and subscription activation happens via the Paystack webhook or auto-verify endpoint.
+
+<Note>
+  This is a notification-only endpoint. The actual verification logic is handled by:
+  - Paystack webhook for automated verification
+  - `/api/payment/auto-verify` endpoint for manual verification
+</Note>
+
+## Authentication
+
+No authentication required. This is a public endpoint called from the payment success page.
+
+## Request
+
+### Headers
+
+<ParamField header="Content-Type" type="string" required>
+  Must be `application/json`
+</ParamField>
+
+### Body Parameters
+
+<ParamField body="reference" type="string" required>
+  The Paystack transaction reference ID returned from the payment link creation
+</ParamField>
+
+## Response
+
+### Success Response (200)
+
+<ResponseField name="success" type="boolean">
+  Always `true` on success
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Confirmation message: "Payment callback received. Check your Telegram for invite link."
+</ResponseField>
+
+### Error Responses
+
+<ResponseField name="error" type="string">
+  Error message describing what went wrong
+</ResponseField>
+
+## Status Codes
+
+- **200** - Callback received successfully
+- **400** - Missing reference parameter
+- **500** - Internal server error
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://your-domain.com/api/payment/callback \
+  -H "Content-Type: application/json" \
+  -d '{
+    "reference": "ref_abc123xyz789"
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('/api/payment/callback', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    reference: 'ref_abc123xyz789'
+  })
+});
+
+const data = await response.json();
+console.log(data.message);
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'https://your-domain.com/api/payment/callback',
+    json={
+        'reference': 'ref_abc123xyz789'
+    }
+)
+
+data = response.json()
+print(data['message'])
+```
+
+</CodeGroup>
+
+### Success Response Example
+
+```json
+{
+  "success": true,
+  "message": "Payment callback received. Check your Telegram for invite link."
+}
+```
+
+### Error Response Examples
+
+<Expandable title="400 - Missing Reference">
+
+```json
+{
+  "error": "Missing reference"
+}
+```
+
+</Expandable>
+
+<Expandable title="500 - Internal Server Error">
+
+```json
+{
+  "error": "Internal server error"
+}
+```
+
+</Expandable>
+
+## Workflow Context
+
+This endpoint fits into the payment flow as follows:
+
+1. User initiates payment via `/api/payment/link`
+2. User completes payment on Paystack checkout page
+3. Paystack redirects user to success page
+4. **Success page calls this endpoint** (notification only)
+5. Success page also calls `/api/payment/auto-verify` for immediate verification
+6. Alternatively, Paystack webhook handles verification asynchronously
+
+<Warning>
+  Do not rely on this endpoint for payment verification. It only confirms that the user reached the success page, not that payment was actually completed or verified.
+</Warning>
+
+## Implementation Notes
+
+- This endpoint does not verify the payment status with Paystack
+- No database operations are performed
+- The endpoint simply acknowledges receipt of the callback
+- The response message instructs users to check Telegram, assuming auto-verify or webhook will handle the actual subscription activation
+- Error handling is minimal since this is a fire-and-forget notification

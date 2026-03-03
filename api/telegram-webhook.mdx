@@ -1,0 +1,529 @@
+---
+title: 'Telegram Webhook'
+api: 'POST /api/telegram/webhook'
+description: 'Receives and processes updates from Telegram Bot API'
+---
+
+## Overview
+
+This webhook endpoint receives updates from the Telegram Bot API and handles all bot commands, messages, and callback queries. It processes subscription payments, manages MT5 copier setup, and controls access to the VIP channel.
+
+## Endpoint
+
+```
+POST /api/telegram/webhook
+```
+
+## Request Headers
+
+<ParamField header="Content-Type" type="string" required>
+  Must be `application/json`
+</ParamField>
+
+## Request Body
+
+The request body follows the Telegram Bot API Update object structure:
+
+<ParamField body="update_id" type="number" required>
+  The update's unique identifier
+</ParamField>
+
+<ParamField body="message" type="object">
+  New incoming message of any kind
+  
+  <Expandable title="Message properties">
+    <ParamField body="message.message_id" type="number" required>
+      Unique message identifier
+    </ParamField>
+    
+    <ParamField body="message.from" type="object" required>
+      Sender information
+      
+      <ParamField body="message.from.id" type="number" required>
+        Unique identifier for the user
+      </ParamField>
+      
+      <ParamField body="message.from.username" type="string">
+        User's username (optional)
+      </ParamField>
+      
+      <ParamField body="message.from.first_name" type="string" required>
+        User's first name
+      </ParamField>
+      
+      <ParamField body="message.from.last_name" type="string">
+        User's last name (optional)
+      </ParamField>
+    </ParamField>
+    
+    <ParamField body="message.text" type="string">
+      Text message content (for text messages)
+    </ParamField>
+    
+    <ParamField body="message.chat" type="object" required>
+      Chat information
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="callback_query" type="object">
+  New incoming callback query from inline keyboard buttons
+  
+  <Expandable title="Callback Query properties">
+    <ParamField body="callback_query.id" type="string" required>
+      Unique identifier for this query
+    </ParamField>
+    
+    <ParamField body="callback_query.from" type="object" required>
+      Sender information (same structure as message.from)
+    </ParamField>
+    
+    <ParamField body="callback_query.data" type="string">
+      Data associated with the callback button
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Supported Commands
+
+### User Commands
+
+<CodeGroup>
+```bash /start
+/start
+```
+
+```bash /help
+/help
+```
+
+```bash /pay
+/pay
+```
+
+```bash /verify_basic
+/verify_basic TXN_1234567890
+```
+
+```bash /verify_biweekly
+/verify_biweekly TXN_1234567890
+```
+
+```bash /verify_monthly
+/verify_monthly TXN_1234567890
+```
+
+```bash /verify_premium
+/verify_premium TXN_1234567890
+```
+
+```bash /verify_promo
+/verify_promo TXN_1234567890
+```
+
+```bash /status
+/status
+```
+
+```bash /mt5setup
+/mt5setup
+```
+
+```bash /settings
+/settings
+```
+
+```bash /mystats
+/mystats
+```
+
+```bash /promo
+/promo EXTRA
+```
+</CodeGroup>
+
+### Admin Commands
+
+<CodeGroup>
+```bash /broadcast
+/broadcast Your message here
+```
+
+```bash /broadcast_active
+/broadcast_active Your message here
+```
+
+```bash /broadcast_premium
+/broadcast_premium Your message here
+```
+
+```bash /broadcast_promo
+/broadcast_promo
+```
+
+```bash /botstats
+/botstats
+```
+
+```bash /checkuser
+/checkuser 123456789
+/checkuser @username
+```
+</CodeGroup>
+
+## Command Behaviors
+
+### `/start`
+Displays welcome message with plan details and pricing information.
+
+### `/pay`
+Initiates payment flow:
+1. Prompts user for email address
+2. Validates email format using regex: `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`
+3. Generates payment links for all plans via `/api/payment/link`
+4. Returns inline keyboard with payment buttons
+
+### `/verify_*` Commands
+Verifies payment and grants access:
+
+<Note>
+  **Rate Limiting**: 3 failed attempts per user, then 1-hour block (configured in `RATE_LIMIT.maxAttempts` and `RATE_LIMIT.blockDurationMs`)
+</Note>
+
+**Verification Flow:**
+1. Check if reference is already being processed (idempotency)
+2. Validate reference format (non-empty string)
+3. Check for promo codes (EXTRA, EXTRA2, VIP, DISCOUNT)
+4. Check custom promo codes in database
+5. Verify transaction with Paystack API
+6. Validate payment amount matches plan
+7. Create subscription record
+8. Generate and send invite link
+9. For Premium plans: Auto-start MT5 setup flow
+
+**Promo Codes:**
+- `EXTRA` - 1 week Premium + Meta Copier (FREE)
+- `EXTRA2` - 2 weeks Premium + Meta Copier (FREE)
+- `VIP` - 1 week Basic (FREE)
+- `DISCOUNT` - 1 week Basic (₦3,000) - generates payment link
+
+### `/status`
+Returns current subscription status including:
+- Plan type and name
+- Start and expiry dates
+- Days remaining
+- Copier access status
+
+### `/mt5setup`
+Initiates MT5 copier setup flow (Premium only):
+
+**Requirements:**
+- Active Premium subscription with `hasCopierAccess: true`
+- Cent account (not Standard)
+- Broker: Headway
+- Server: headway-real
+- Magic Number: 123456
+
+**Setup Flow:**
+1. Collect MT5 account number
+2. Collect MT5 password (encrypted before storage)
+3. Verify credentials with MetaCopier API
+4. Create copier settings with defaults
+
+### `/settings`
+Displays copier configuration menu with inline keyboard (Premium only):
+- Lot Size multiplier
+- Max Lot Size
+- Maximum Lot Total
+- Max Open Positions
+- Copy Stop Loss (on/off)
+- Copy Take Profit (on/off)
+- TP2 Enabled (on/off)
+
+## Callback Query Handlers
+
+Inline keyboard buttons trigger callback queries with these data values:
+
+<ResponseField name="verify_basic" type="string">
+  Prompts user to enter Basic plan payment reference
+</ResponseField>
+
+<ResponseField name="verify_biweekly" type="string">
+  Prompts user to enter Bi-Weekly plan payment reference
+</ResponseField>
+
+<ResponseField name="verify_monthly" type="string">
+  Prompts user to enter Monthly plan payment reference
+</ResponseField>
+
+<ResponseField name="verify_premium" type="string">
+  Prompts user to enter Premium plan payment reference
+</ResponseField>
+
+<ResponseField name="verify_promo" type="string">
+  Prompts user to enter Promo payment reference
+</ResponseField>
+
+<ResponseField name="settings_*" type="string">
+  Settings menu callbacks for copier configuration
+</ResponseField>
+
+## Conversation State Management
+
+The bot maintains conversation states for multi-step flows:
+
+### Email Collection State
+- Triggered by `/pay` command
+- Validates email format
+- Generates payment links after email submission
+
+### MT5 Setup State Machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> account_number
+    account_number --> password
+    password --> confirm_setup
+    confirm_setup --> [*]
+```
+
+**States:**
+1. `account_number` - Waiting for MT5 account number
+2. `password` - Waiting for MT5 password
+3. `confirm_setup` - Waiting for setup confirmation
+
+### Promo Payment State
+- Tracks users waiting to verify promo payments
+- Links expire after 48 hours (configured in `PROMO_EXPIRY_HOURS`)
+
+## Rate Limiting
+
+<Warning>
+  **Failed Verification Attempts**: Users are blocked after 3 failed payment verification attempts. Block duration: 1 hour.
+</Warning>
+
+Rate limit implementation:
+- In-memory store: `Map<userId, { count: number; blockedUntil: number }>`
+- Max attempts: 3 (from `RATE_LIMIT.maxAttempts`)
+- Block duration: 3600000ms (1 hour)
+- Reset on successful verification
+
+## Idempotency
+
+<Note>
+  The webhook uses an in-memory Set to track references currently being processed, preventing duplicate subscription creation from concurrent requests.
+</Note>
+
+```typescript
+const processingReferences = new Set<string>()
+```
+
+## Response
+
+The endpoint always returns `200 OK` to acknowledge receipt of the update:
+
+```json
+{
+  "ok": true
+}
+```
+
+<Note>
+  Telegram requires webhooks to respond within 60 seconds. This endpoint processes updates asynchronously and responds immediately.
+</Note>
+
+## Error Handling
+
+Errors are communicated to users via Telegram messages, not HTTP responses:
+
+### User Errors
+
+<CodeGroup>
+```text Rate Limited
+❌ Too many failed verification attempts. Please try again in 1 hour.
+```
+
+```text Invalid Reference
+❌ Verification Failed!
+
+Please check your reference or complete payment.
+```
+
+```text Amount Mismatch
+❌ Amount Mismatch!
+
+This payment does not match the [PLAN_NAME] plan.
+```
+
+```text Already Used
+❌ Reference Already Used!
+```
+
+```text No Premium Access
+❌ MT5 Setup Not Available
+
+The MT5 Auto Copier is only available for Premium subscribers.
+```
+</CodeGroup>
+
+### System Errors
+
+<CodeGroup>
+```text Database Error
+❌ Database Error
+
+Failed to save your subscription. Please contact support.
+```
+
+```text System Error
+❌ System Error
+
+An unexpected error occurred. Please try again later.
+```
+</CodeGroup>
+
+## Database Operations
+
+The webhook performs these database operations:
+
+### Subscription Creation
+
+```typescript
+await prisma.subscription.create({
+  data: {
+    telegramUserId: string,
+    telegramUsername: string,
+    telegramName: string,
+    paystackRef: string,
+    customerEmail: string,
+    amountKobo: number,
+    planType: PlanType,
+    hasCopierAccess: boolean,
+    startedAt: Date,
+    expiresAt: Date,
+    inviteLinkUsed: string
+  }
+})
+```
+
+### MT5 Setup Creation
+
+```typescript
+await prisma.mt5Setup.create({
+  data: {
+    subscriptionId: string,
+    accountNumber: string,
+    accountPassword: string, // encrypted
+    copierMultiplier: number,
+    lotSize: number,
+    maxLotSize: number,
+    maximumLot: number,
+    maxOpenPositions: number,
+    copyStopLoss: boolean,
+    copyTakeProfit: boolean,
+    tp2Enabled: boolean,
+    setupStatus: 'active' | 'inactive'
+  }
+})
+```
+
+## Security Considerations
+
+1. **Password Encryption**: MT5 passwords are encrypted using AES-256 before storage
+2. **Rate Limiting**: Prevents brute force verification attempts
+3. **Idempotency**: Prevents duplicate processing of same reference
+4. **Admin Verification**: Admin commands check `user.id === ADMIN_ID`
+5. **Reference Validation**: Checks for existing subscriptions with same reference
+
+## External API Calls
+
+### Telegram Bot API
+
+<CodeGroup>
+```typescript Send Message
+await sendMessage(userId, message)
+```
+
+```typescript Create Invite Link
+await createInviteLink()
+```
+
+```typescript Unban User
+await unbanChatMember(userId)
+```
+</CodeGroup>
+
+### Paystack API
+
+```typescript
+await verifyTransaction(reference)
+```
+
+### MetaCopier API
+
+```typescript
+await createMt5Account(accountNumber, password)
+await updateCopierSettings(accountNumber, settings)
+await removeUserMt5Account(accountNumber)
+```
+
+## Example Webhook Payloads
+
+<CodeGroup>
+```json Text Message
+{
+  "update_id": 123456789,
+  "message": {
+    "message_id": 1234,
+    "from": {
+      "id": 987654321,
+      "is_bot": false,
+      "first_name": "John",
+      "username": "johndoe"
+    },
+    "chat": {
+      "id": 987654321,
+      "first_name": "John",
+      "username": "johndoe",
+      "type": "private"
+    },
+    "date": 1234567890,
+    "text": "/start"
+  }
+}
+```
+
+```json Callback Query
+{
+  "update_id": 123456790,
+  "callback_query": {
+    "id": "1234567890123456789",
+    "from": {
+      "id": 987654321,
+      "is_bot": false,
+      "first_name": "John",
+      "username": "johndoe"
+    },
+    "message": {
+      "message_id": 1235,
+      "from": {
+        "id": 123456789,
+        "is_bot": true,
+        "first_name": "VIP Bot",
+        "username": "vip_bot"
+      },
+      "chat": {
+        "id": 987654321,
+        "first_name": "John",
+        "username": "johndoe",
+        "type": "private"
+      },
+      "date": 1234567890,
+      "text": "Choose a verification option:"
+    },
+    "chat_instance": "-1234567890123456789",
+    "data": "verify_premium"
+  }
+}
+```
+</CodeGroup>

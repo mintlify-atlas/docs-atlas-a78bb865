@@ -1,0 +1,591 @@
+---
+title: 'Database Setup'
+description: 'Configure MongoDB Atlas and initialize Prisma for subscription management'
+icon: 'database'
+---
+
+## Overview
+
+The Telegram Subscription Manager uses MongoDB as its database with Prisma ORM for type-safe database access. This guide covers setting up MongoDB Atlas (cloud-hosted MongoDB) and initializing your database schema.
+
+## Prerequisites
+
+<Check>
+- A valid email address
+- Credit card for verification (free tier available, no charges)
+</Check>
+
+## Create MongoDB Atlas Account
+
+<Steps>
+  <Step title="Sign Up for MongoDB Atlas">
+    1. Go to [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
+    2. Click **"Try Free"** or **"Sign Up"**
+    3. Sign up with:
+       - Google account (recommended)
+       - Email and password
+       - GitHub account
+    4. Complete the registration
+  </Step>
+
+  <Step title="Create Organization and Project">
+    After signing up, Atlas will prompt you to create an organization and project:
+
+    1. **Organization Name:** Your company or personal name
+    2. **Project Name:** `telegram-subscription-bot` (or your preferred name)
+    3. Click **"Next"** or **"Create Project"**
+
+    <Info>
+      Organizations can contain multiple projects. One project is sufficient for this bot.
+    </Info>
+  </Step>
+</Steps>
+
+## Create Database Cluster
+
+<Steps>
+  <Step title="Build a Cluster">
+    1. Click **"Build a Database"** or **"Create"**
+    2. Choose deployment option:
+
+    <Tabs>
+      <Tab title="Free Tier (Recommended for Testing)">
+        **M0 Cluster (FREE):**
+        - 512 MB storage
+        - Shared RAM
+        - Perfect for development and testing
+        - No credit card required
+
+        **Configuration:**
+        - **Provider:** AWS, Google Cloud, or Azure (any works)
+        - **Region:** Choose closest to you or Vercel's servers (recommended: `us-east-1`)
+        - Click **"Create"**
+      </Tab>
+
+      <Tab title="Paid Tiers (For Production)">
+        **M10+ Clusters:**
+        - Dedicated resources
+        - Better performance
+        - Automated backups
+        - Recommended for production with many users
+
+        Choose based on expected usage.
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Configure Security - Database Access">
+    Create a database user:
+
+    1. Go to **Database Access** (in the Security section of sidebar)
+    2. Click **"Add New Database User"**
+    3. Choose authentication method:
+       - **Authentication Method:** Password (recommended)
+    4. Set credentials:
+       - **Username:** `botuser` (or your preferred username)
+       - **Password:** Click **"Autogenerate Secure Password"** and copy it
+    5. **Database User Privileges:**
+       - Select **"Read and write to any database"**
+    6. Click **"Add User"**
+
+    <Warning>
+      **Save your password securely!** You'll need it for the connection string and cannot retrieve it later.
+    </Warning>
+  </Step>
+
+  <Step title="Configure Security - Network Access">
+    Allow connections from Vercel:
+
+    1. Go to **Network Access** (in the Security section)
+    2. Click **"Add IP Address"**
+    3. Choose **"Allow Access from Anywhere"**:
+       - IP Address: `0.0.0.0/0`
+       - Comment: `Vercel and development`
+    4. Click **"Confirm"**
+
+    <Info>
+      `0.0.0.0/0` allows connections from any IP, which is required for Vercel's serverless functions. MongoDB Atlas still requires username/password authentication.
+    </Info>
+
+    <Tip>
+      For additional security in production, you can use MongoDB's Atlas CLI to restrict to specific Vercel IPs, but `0.0.0.0/0` is standard and safe when using strong credentials.
+    </Tip>
+  </Step>
+
+  <Step title="Get Connection String">
+    1. Go to **Database** (in the Deployment section)
+    2. Click **"Connect"** on your cluster
+    3. Choose **"Connect your application"**
+    4. Select:
+       - **Driver:** Node.js
+       - **Version:** 4.1 or later
+    5. Copy the connection string:
+
+    ```text
+    mongodb+srv://botuser:<password>@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+    ```
+
+    6. **Replace `<password>` with your actual password** (the one you generated/saved earlier)
+    7. **Add database name** before the `?`:
+
+    ```text
+    mongodb+srv://botuser:YOUR_PASSWORD@cluster0.xxxxx.mongodb.net/telegram_bot?retryWrites=true&w=majority
+    ```
+
+    <Warning>
+      Ensure you:
+      - Replace `<password>` with actual password
+      - Add database name (e.g., `telegram_bot`)
+      - No spaces in the connection string
+    </Warning>
+  </Step>
+</Steps>
+
+## Configure Environment Variable
+
+Add the connection string to your environment variables:
+
+### Local Development
+
+Add to `.env.local`:
+
+```env .env.local
+DATABASE_URL="mongodb+srv://botuser:YOUR_PASSWORD@cluster0.xxxxx.mongodb.net/telegram_bot?retryWrites=true&w=majority"
+```
+
+<Info>
+  Wrap the URL in quotes to handle special characters in the password.
+</Info>
+
+### Vercel (Production)
+
+Add to Vercel environment variables:
+
+1. Go to **Project Settings → Environment Variables**
+2. Add new variable:
+   - **Name:** `DATABASE_URL`
+   - **Value:** Your connection string
+   - **Environments:** Select all (Production, Preview, Development)
+3. Click **"Save"**
+
+## Prisma Schema
+
+Your database schema is defined in `prisma/schema.prisma`:
+
+<CodeGroup>
+```prisma Subscription Model
+model Subscription {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  telegramUserId   String    // Telegram user ID
+  telegramUsername String?
+  telegramName     String?
+  paystackRef      String    // Payment reference (unique per subscription)
+  customerEmail    String?
+  amountKobo       Int       // Payment amount in kobo
+  planType         String    // "basic", "biweekly", "monthly", "premium"
+  hasCopierAccess  Boolean   @default(false)  // Premium users get copier access
+  startedAt        DateTime  @default(now())
+  expiresAt        DateTime  // Calculated based on plan duration
+  isRemoved        Boolean   @default(false)  // Marked true when user removed
+  removedAt        DateTime?
+  inviteLinkUsed   String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([telegramUserId])
+  @@index([expiresAt, isRemoved])
+  @@index([planType])
+}
+```
+
+```prisma PromoCode Model
+model PromoCode {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  code             String   @unique
+  name             String?  // Display name
+  
+  // Plan settings
+  planType         String   // "basic", "premium", "biweekly", "monthly", "promo"
+  durationDays     Int
+  hasCopierAccess  Boolean  @default(false)
+  
+  // Pricing
+  isFree           Boolean  @default(false)
+  amountKobo       Int?     // Amount if not free
+  
+  // Expiry and usage
+  expiresAt        DateTime
+  usageLimit       Int?     // Max users (null = unlimited)
+  usageCount       Int      @default(0)
+  perUserLimit     Int      @default(1)
+  
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([expiresAt])
+}
+```
+
+```prisma User Model
+model User {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  telegramUserId   String   @unique
+  telegramUsername String?
+  telegramName     String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+```
+</CodeGroup>
+
+<Info>
+  The schema also includes `Mt5Setup` and `ConversationState` models for premium features like MT5 copier integration.
+</Info>
+
+## Initialize Database
+
+<Steps>
+  <Step title="Install Dependencies">
+    Ensure Prisma is installed:
+
+    ```bash
+    npm install
+    ```
+
+    This installs:
+    - `@prisma/client` - Prisma Client for database queries
+    - `prisma` - Prisma CLI for migrations and management
+  </Step>
+
+  <Step title="Generate Prisma Client">
+    Generate the TypeScript types and client:
+
+    ```bash
+    npx prisma generate
+    ```
+
+    This creates the Prisma Client based on your schema in `prisma/schema.prisma`.
+
+    <Info>
+      Run this command whenever you modify the Prisma schema.
+    </Info>
+  </Step>
+
+  <Step title="Push Schema to Database">
+    For MongoDB, use `db push` to sync your schema:
+
+    ```bash
+    npx prisma db push
+    ```
+
+    This will:
+    - Connect to your MongoDB Atlas cluster
+    - Create the database if it doesn't exist
+    - Create collections for each model
+    - Create indexes defined in the schema
+
+    **Expected output:**
+    ```text
+    Environment variables loaded from .env.local
+    Prisma schema loaded from prisma/schema.prisma
+    Datasource "db": MongoDB database
+
+    🚀  Your database is now in sync with your Prisma schema.
+    
+    ✔ Generated Prisma Client
+    ```
+
+    <Check>
+      If you see this output, your database is ready!
+    </Check>
+  </Step>
+
+  <Step title="Verify Database (Optional)">
+    Open Prisma Studio to visually inspect your database:
+
+    ```bash
+    npx prisma studio
+    ```
+
+    This opens a browser interface at `http://localhost:5555` where you can:
+    - View all collections
+    - Browse records
+    - Add/edit/delete data manually
+    - Test queries
+
+    <Tip>
+      Prisma Studio is great for debugging and manually managing data during development.
+    </Tip>
+  </Step>
+</Steps>
+
+## Database Indexes
+
+The schema includes optimized indexes for common queries:
+
+| Model | Index | Purpose |
+|-------|-------|----------|
+| `Subscription` | `telegramUserId` | Fast user lookup |
+| `Subscription` | `expiresAt, isRemoved` | Efficient cron job queries |
+| `Subscription` | `planType` | Filter by subscription plan |
+| `PromoCode` | `isActive` | Query active promo codes |
+| `PromoCode` | `expiresAt` | Find expired promo codes |
+| `User` | `telegramUserId` | Fast user authentication |
+
+<Info>
+  MongoDB automatically creates these indexes when you run `prisma db push`.
+</Info>
+
+## Testing Database Connection
+
+Create a simple test to verify your connection:
+
+<CodeGroup>
+```typescript test-db.ts
+import { PrismaClient } from '@prisma/client'
+
+const prisma = new PrismaClient()
+
+async function main() {
+  // Test connection
+  const userCount = await prisma.user.count()
+  console.log('✅ Database connected! User count:', userCount)
+
+  // Create test user
+  const testUser = await prisma.user.create({
+    data: {
+      telegramUserId: '123456789',
+      telegramUsername: 'testuser',
+      telegramName: 'Test User'
+    }
+  })
+  console.log('✅ Test user created:', testUser)
+
+  // Clean up
+  await prisma.user.delete({
+    where: { id: testUser.id }
+  })
+  console.log('✅ Test user deleted')
+}
+
+main()
+  .catch(console.error)
+  .finally(() => prisma.$disconnect())
+```
+
+```bash Run Test
+npx ts-node test-db.ts
+```
+</CodeGroup>
+
+Expected output:
+```text
+✅ Database connected! User count: 0
+✅ Test user created: { id: '...', telegramUserId: '123456789', ... }
+✅ Test user deleted
+```
+
+## Common Prisma Operations
+
+### Create Subscription
+
+```typescript
+const subscription = await prisma.subscription.create({
+  data: {
+    telegramUserId: user.id.toString(),
+    telegramUsername: user.username,
+    telegramName: user.first_name,
+    paystackRef: reference,
+    amountKobo: 500000,
+    planType: 'basic',
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
+  }
+})
+```
+
+### Find Active Subscription
+
+```typescript
+const activeSubscription = await prisma.subscription.findFirst({
+  where: {
+    telegramUserId: userId,
+    expiresAt: { gt: new Date() },
+    isRemoved: false
+  }
+})
+```
+
+### Find Expired Subscriptions
+
+```typescript
+const expiredSubscriptions = await prisma.subscription.findMany({
+  where: {
+    expiresAt: { lt: new Date() },
+    isRemoved: false
+  }
+})
+```
+
+### Update Subscription
+
+```typescript
+await prisma.subscription.update({
+  where: { id: subscriptionId },
+  data: {
+    isRemoved: true,
+    removedAt: new Date()
+  }
+})
+```
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Connection Timeout Errors">
+    **Error:** `Error: Connection timeout`
+
+    **Solutions:**
+    
+    1. **Check Network Access:**
+       - Go to MongoDB Atlas → Network Access
+       - Ensure `0.0.0.0/0` is added
+       - Wait 2-3 minutes for changes to propagate
+
+    2. **Verify credentials:**
+       - Check username and password are correct
+       - Ensure no special characters are unencoded
+       - Test connection string in MongoDB Compass
+
+    3. **Check cluster status:**
+       - Go to Database → Clusters
+       - Ensure cluster is not paused or provisioning
+  </Accordion>
+
+  <Accordion title="Authentication Failed">
+    **Error:** `Error: Authentication failed`
+
+    **Solutions:**
+
+    1. **Verify password:**
+       - Password is case-sensitive
+       - Check for copy-paste errors
+       - Ensure `<password>` placeholder is replaced
+
+    2. **Check user exists:**
+       - Go to Database Access
+       - Verify user is created
+       - Check user has "Read and write" privileges
+
+    3. **Special characters in password:**
+       If password has special characters, URL-encode them:
+       - `@` → `%40`
+       - `#` → `%23`
+       - `%` → `%25`
+       - Or regenerate password without special characters
+  </Accordion>
+
+  <Accordion title="Database Not Found">
+    **Error:** `Error: Database telegram_bot does not exist`
+
+    **Solution:**
+    MongoDB creates databases on first write. This is normal - just run:
+    ```bash
+    npx prisma db push
+    ```
+    
+    The database will be created automatically.
+  </Accordion>
+
+  <Accordion title="Prisma Generate Fails">
+    **Error during `prisma generate`**
+
+    **Solutions:**
+
+    1. **Clear Prisma cache:**
+       ```bash
+       rm -rf node_modules/.prisma
+       npx prisma generate
+       ```
+
+    2. **Reinstall dependencies:**
+       ```bash
+       npm install @prisma/client prisma
+       npx prisma generate
+       ```
+
+    3. **Check schema syntax:**
+       Ensure `prisma/schema.prisma` has no syntax errors.
+  </Accordion>
+
+  <Accordion title="Vercel Build Fails (DATABASE_URL)">
+    **Error:** `Error: DATABASE_URL environment variable not found`
+
+    **Solution:**
+    Prisma needs `DATABASE_URL` at build time:
+
+    1. Go to Vercel → Project Settings → Environment Variables
+    2. Add `DATABASE_URL` with your MongoDB connection string
+    3. Ensure it's enabled for **all environments** (Production, Preview, Development)
+    4. Redeploy
+
+    <Info>
+      The build command `prisma generate` requires `DATABASE_URL` to generate the client.
+    </Info>
+  </Accordion>
+</AccordionGroup>
+
+## Database Maintenance
+
+### Backup Strategy
+
+**Free Tier (M0):**
+- No automated backups
+- Export data manually via MongoDB Compass or `mongodump`
+
+**Paid Tiers (M10+):**
+- Automated continuous backups
+- Point-in-time recovery
+- Scheduled snapshots
+
+### Export Data
+
+Using Prisma Studio:
+```bash
+npx prisma studio
+# Manually export from UI
+```
+
+Using MongoDB Compass:
+1. Download [MongoDB Compass](https://www.mongodb.com/products/compass)
+2. Connect with your connection string
+3. Export collections to JSON/CSV
+
+### Monitor Usage
+
+Check database metrics in MongoDB Atlas:
+
+1. Go to **Database → Metrics**
+2. Monitor:
+   - Connections
+   - Operations per second
+   - Storage usage
+   - Network traffic
+
+<Tip>
+  Set up alerts in Atlas to notify you when approaching storage or connection limits.
+</Tip>
+
+## Next Steps
+
+With your database configured, you're ready to deploy:
+
+<CardGroup cols={2}>
+  <Card title="Deploy to Vercel" icon="rocket" href="/deployment/vercel">
+    Complete the deployment process
+  </Card>
+  <Card title="Test Your Bot" icon="telegram" href="/getting-started/testing">
+    Verify everything works end-to-end
+  </Card>
+</CardGroup>

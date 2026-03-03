@@ -1,0 +1,398 @@
+---
+title: 'Broadcasting Messages'
+description: 'Send announcements and marketing messages to your bot users'
+icon: 'bullhorn'
+---
+
+As an admin, you can send broadcast messages to users through multiple methods: Telegram bot commands, API endpoints, or command-line scripts.
+
+## Broadcasting Methods
+
+<Steps>
+  <Step title="Using Telegram Bot Commands">
+    The easiest way to broadcast messages directly from your Telegram client.
+    
+    Available commands:
+    - `/broadcast` - Send to all users
+    - `/broadcast_active` - Send to active subscribers only
+    - `/broadcast_premium` - Send to premium users only
+    - `/broadcast_promo` - Send promo offer with payment button
+  </Step>
+  
+  <Step title="Using the Broadcast Script">
+    Run broadcasts from your terminal with the Node.js script.
+    
+    ```bash
+    # Send to all users
+    node scripts/broadcast.mjs "🎉 Special offer! Get 20% off this week!"
+    
+    # Send only to monthly plan users
+    node scripts/broadcast.mjs "📅 Monthly members exclusive deal!" --plan=monthly
+    
+    # Send only to active premium subscribers
+    node scripts/broadcast.mjs "👑 Premium-only announcement!" --plan=premium --active-only
+    ```
+  </Step>
+  
+  <Step title="Using the API Endpoint">
+    Make HTTP requests to the broadcast API for programmatic access.
+    
+    ```bash
+    curl -X POST https://your-domain.com/api/admin/broadcast \
+      -H "Authorization: Bearer YOUR_ADMIN_SECRET" \
+      -H "Content-Type: application/json" \
+      -d '{"message": "Your message here"}'
+    ```
+  </Step>
+</Steps>
+
+## Bot Commands Reference
+
+### Send to Everyone
+
+```
+/broadcast Your message here
+```
+
+Sends your message to ALL users who have ever interacted with the bot. This includes:
+- Active subscribers
+- Expired subscribers
+- Users who just clicked /start
+
+<Warning>
+Use this sparingly to avoid spamming users who haven't subscribed.
+</Warning>
+
+### Send to Active Subscribers
+
+```
+/broadcast_active Your message here
+```
+
+Sends only to users with active, non-expired subscriptions. Best for:
+- Feature announcements
+- Trading signals updates
+- Engagement campaigns
+
+<Info>
+This is the recommended default for most announcements.
+</Info>
+
+### Send to Premium Users
+
+```
+/broadcast_premium Your message here
+```
+
+Targets only premium plan subscribers, ideal for:
+- Auto Copier updates
+- Premium-exclusive features
+- Upsell opportunities to premium users
+
+### Send Promo Broadcast
+
+```
+/broadcast_promo
+```
+
+Sends a special promotional offer (₦3,000 for 7 days) to ALL users with a payment button. Each broadcast:
+- Creates FRESH payment links
+- Links expire after 48 hours
+- Includes "Verify Promo Payment" button
+
+<Note>
+Promo links work ONCE only. After expiry, you need to send a new broadcast with fresh links.
+</Note>
+
+## API Endpoint Usage
+
+### Authentication
+
+All broadcast API requests require the `ADMIN_SECRET` token:
+
+```bash
+Authorization: Bearer YOUR_ADMIN_SECRET
+```
+
+<Warning>
+**IMPORTANT:** Never expose `ADMIN_SECRET` in frontend code or public repositories. Store it securely in environment variables.
+</Warning>
+
+### Send Broadcast (POST)
+
+**Endpoint:** `/api/admin/broadcast`
+
+**Request Body:**
+
+```json
+{
+  "message": "Your message here (supports HTML)",
+  "planType": "basic | biweekly | monthly | premium | all",
+  "activeOnly": true | false
+}
+```
+
+**Parameters:**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `message` | string | required | Message content (HTML supported) |
+| `planType` | string | `"all"` | Target specific plan or all users |
+| `activeOnly` | boolean | `false` | Only send to active subscribers |
+
+**Example Requests:**
+
+<CodeGroup>
+
+```bash Send to All Users
+curl -X POST https://your-domain.com/api/admin/broadcast \
+  -H "Authorization: Bearer YOUR_ADMIN_SECRET" \
+  -H "Content-Type: application/json" \
+  -d '{"message": "🎉 Special offer! 20% off all plans!"}'
+```
+
+```bash Active Premium Only
+curl -X POST https://your-domain.com/api/admin/broadcast \
+  -H "Authorization: Bearer YOUR_ADMIN_SECRET" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "message": "Exclusive Premium announcement!",
+    "planType": "premium",
+    "activeOnly": true
+  }'
+```
+
+```bash Monthly Plan Specific
+curl -X POST https://your-domain.com/api/admin/broadcast \
+  -H "Authorization: Bearer YOUR_ADMIN_SECRET" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "message": "Monthly plan exclusive deal!",
+    "planType": "monthly"
+  }'
+```
+
+</CodeGroup>
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "message": "Broadcast sent successfully",
+  "stats": {
+    "total": 150,
+    "successful": 142,
+    "failed": 8,
+    "failedUsers": ["user123", "user456"]
+  }
+}
+```
+
+### Get Stats (GET)
+
+**Endpoint:** `/api/admin/broadcast`
+
+Returns subscriber statistics before broadcasting:
+
+```bash
+curl https://your-domain.com/api/admin/broadcast \
+  -H "Authorization: Bearer YOUR_ADMIN_SECRET"
+```
+
+**Response:**
+
+```json
+{
+  "stats": {
+    "totalUniqueUsers": 245,
+    "totalSubscribers": [
+      {"planType": "basic", "_count": {"telegramUserId": 50}},
+      {"planType": "monthly", "_count": {"telegramUserId": 80}},
+      {"planType": "premium", "_count": {"telegramUserId": 30}}
+    ],
+    "activeSubscribers": [
+      {"planType": "basic", "_count": {"telegramUserId": 20}},
+      {"planType": "monthly", "_count": {"telegramUserId": 45}},
+      {"planType": "premium", "_count": {"telegramUserId": 15}}
+    ]
+  }
+}
+```
+
+## Message Formatting
+
+Telegram supports HTML formatting in broadcast messages:
+
+```html
+<b>Bold text</b>
+<i>Italic text</i>
+<code>Code</code>
+<a href="https://example.com">Link</a>
+<pre>Preformatted text</pre>
+```
+
+### Example Messages
+
+<Accordion title="Simple Promotion">
+
+```
+🎉 <b>Flash Sale!</b>
+
+Get 20% off all plans this weekend!
+
+Use code: WEEKEND20
+
+Valid until Sunday midnight.
+```
+
+</Accordion>
+
+<Accordion title="Plan Upgrade Announcement">
+
+```
+👑 <b>Upgrade to Premium!</b>
+
+━━━━━━━━━━━━━━━━━━━
+
+Get access to our exclusive Auto Copier Bot!
+
+💎 Perfect for:
+• Busy traders
+• Passive income seekers
+• Automated trading
+
+📈 85% of our premium members see results within 2 weeks!
+
+Upgrade now: /pay
+```
+
+</Accordion>
+
+<Accordion title="New Feature Announcement">
+
+```
+🆕 <b>New Feature Alert!</b>
+
+We're excited to announce daily market analysis!
+
+📊 What you'll get:
+• Pre-market analysis
+• Trade setups
+• Risk management tips
+• And much more!
+
+Already included in your subscription.
+```
+
+</Accordion>
+
+## Best Practices
+
+<Steps>
+  <Step title="Keep Messages Short">
+    Under 200 characters gets the best engagement. Users scan quickly on mobile.
+  </Step>
+  
+  <Step title="Use Emojis">
+    Makes messages more engaging and easier to scan. Don't overdo it.
+  </Step>
+  
+  <Step title="Include Call-to-Action">
+    Tell users what to do next: `/pay`, click link, check channel, etc.
+  </Step>
+  
+  <Step title="Time It Right">
+    Send during trading hours (market open) for best results. Avoid late nights.
+  </Step>
+  
+  <Step title="Don't Spam">
+    Limit to 1-2 messages per day maximum. Quality over quantity.
+  </Step>
+  
+  <Step title="Test First">
+    Send to yourself using `/checkuser YOUR_ID` before broadcasting to everyone.
+  </Step>
+</Steps>
+
+## Rate Limiting
+
+Telegram enforces strict rate limits:
+
+- **20 messages per second** to different users
+- **1 message per second** to the same user
+
+The broadcast system automatically adds a **100ms delay** between messages to stay within limits.
+
+<Info>
+For large broadcasts (1000+ users), expect ~2-3 minutes for completion.
+</Info>
+
+## Troubleshooting
+
+<Accordion title="Unauthorized Error">
+
+**Problem:** API returns 401 Unauthorized
+
+**Solutions:**
+- Check that `ADMIN_SECRET` is set correctly in `.env`
+- Verify you're using `Bearer` token format in Authorization header
+- Ensure no extra spaces in the token
+
+</Accordion>
+
+<Accordion title="Forbidden Error">
+
+**Problem:** API returns 403 Forbidden
+
+**Solutions:**
+- `ADMIN_SECRET` doesn't match server value
+- Check environment variable is set in production (Vercel)
+- Verify deployment has latest environment variables
+
+</Accordion>
+
+<Accordion title="Some Users Failed">
+
+**Problem:** Not all messages delivered successfully
+
+**This is normal:**
+- Users may have blocked the bot
+- Users may have deleted their Telegram account
+- Users may have cleared chat history
+- Expect 5-10% failure rate
+
+**What to do:**
+- Review `failedUsers` array in response
+- Consider removing consistently failing users from database
+
+</Accordion>
+
+<Accordion title="Bot Command Not Working">
+
+**Problem:** Broadcast commands don't respond
+
+**Solutions:**
+- Verify you're logged in as admin (check `ADMIN_ID` in config)
+- Ensure bot is running and webhook is active
+- Check bot logs for errors
+- Try `/botstats` to confirm admin access
+
+</Accordion>
+
+## Security Considerations
+
+<Warning>
+**Production Deployment:**
+1. Set `ADMIN_SECRET` in Vercel environment variables
+2. Use your production URL, not localhost
+3. Never commit `ADMIN_SECRET` to git
+4. Rotate secret if exposed
+5. Use HTTPS only for API calls
+</Warning>
+
+## Related Commands
+
+- [User Management](/admin/user-management) - Check individual user status
+- [Statistics](/admin/statistics) - View bot usage analytics
+- [Promo Codes](/admin/promo-codes) - Create promotional offers

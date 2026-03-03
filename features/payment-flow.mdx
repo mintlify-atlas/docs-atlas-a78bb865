@@ -1,0 +1,427 @@
+---
+title: Payment Flow
+description: How to purchase a subscription and get instant access to the VIP channel
+---
+
+## Overview
+
+The payment system supports **automatic payment with buttons** for a seamless user experience. Users select a plan, pay via bank transfer through Paystack, and receive an invite link automatically or via manual verification.
+
+<Note>
+**Payment Method:** Bank transfer only via Paystack
+
+All payments are processed securely through Paystack. You'll transfer money to the provided bank account, and the bot verifies your payment instantly.
+</Note>
+
+## Payment Methods
+
+There are two ways to complete payment:
+
+1. **Automatic Payment (Recommended)** - Click payment buttons, Paystack auto-sends your invite link
+2. **Manual Verification (Backup)** - Pay manually and verify with reference number
+
+---
+
+## Method 1: Automatic Payment (Recommended)
+
+This is the easiest and fastest way to get access.
+
+<Steps>
+  <Step title="Start the Payment Process">
+    Send `/pay` to the bot in Telegram
+    
+    ```
+    /pay
+    ```
+  </Step>
+  
+  <Step title="Enter Your Email">
+    The bot will ask for your email address. This is used to:
+    - Send your official payment receipt
+    - Contact you if there are any issues
+    - Notify you before your subscription expires
+    
+    ```
+    john@email.com
+    ```
+  </Step>
+  
+  <Step title="Choose Your Plan">
+    The bot will display payment buttons for all available plans:
+    
+    - 💎 Pay ₦5,000 (Basic - 7 days)
+    - 📊 Pay ₦10,000 (Bi-Weekly - 14 days)
+    - 📅 Pay ₦15,000 (Monthly - 30 days)
+    - 👑 Pay ₦22,000 (Premium - 14 days + Auto Copier)
+    
+    Click the button for your desired plan.
+  </Step>
+  
+  <Step title="Complete Payment on Paystack">
+    The payment link opens in Telegram's in-app browser showing:
+    
+    - **Payment Method:** Bank Transfer (only option)
+    - **Amount:** Plan price
+    - **Bank Details:** Account number to transfer to
+    
+    Transfer the exact amount from your bank app to the provided account.
+  </Step>
+  
+  <Step title="Copy Your Reference">
+    After successful payment, Paystack shows a success page with your transaction reference.
+    
+    **Example:** `TXN_1234567890`
+    
+    Copy this reference number.
+  </Step>
+  
+  <Step title="Verify Payment">
+    Return to the bot and click the verification button for your plan:
+    
+    - ✅ Verify Basic Payment
+    - ✅ Verify Bi-Weekly Payment
+    - ✅ Verify Monthly Payment
+    - ✅ Verify Premium Payment
+    
+    Or use the command with your reference:
+    
+    ```
+    /verify_basic TXN_1234567890
+    ```
+  </Step>
+  
+  <Step title="Receive Invite Link">
+    The bot verifies your payment instantly and sends:
+    
+    - ✅ Confirmation message
+    - 📅 Subscription expiry date
+    - 🔗 Invite link to join the VIP channel
+    
+    Click the invite link to join the channel immediately!
+  </Step>
+</Steps>
+
+### Automatic Webhook Flow
+
+When you complete payment on Paystack, here's what happens behind the scenes:
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Bot
+    participant Paystack
+    participant Webhook
+    
+    User->>Bot: /pay
+    Bot->>User: Request email
+    User->>Bot: john@email.com
+    Bot->>Paystack: Create payment link
+    Paystack->>Bot: Return authorization URL
+    Bot->>User: Show payment buttons
+    User->>Paystack: Click button & pay
+    Paystack->>Webhook: Send payment success event
+    Webhook->>Bot: Verify & create subscription
+    Bot->>User: Send invite link automatically
+```
+
+<Info>
+In most cases, you'll receive your invite link **automatically** after payment without needing to verify manually. The webhook handles verification in the background.
+</Info>
+
+---
+
+## Method 2: Manual Verification
+
+Use this method if automatic payment doesn't work or you prefer manual bank transfer.
+
+<Steps>
+  <Step title="Get Bank Details">
+    Send `/start` to the bot to see bank account details:
+    
+    ```
+    Bank: PAYSTACK TITAN
+    Account: 9740079311
+    Name: learnrithmai/learnrithm ai
+    ```
+  </Step>
+  
+  <Step title="Transfer Payment">
+    Open your bank app and transfer the exact amount for your chosen plan:
+    
+    - ₦5,000 for Basic
+    - ₦10,000 for Bi-Weekly
+    - ₦15,000 for Monthly
+    - ₦22,000 for Premium
+  </Step>
+  
+  <Step title="Copy Reference from Bank App">
+    After transfer, your bank app shows a transaction reference.
+    
+    Copy this reference number (e.g., `TXN_1234567890`)
+  </Step>
+  
+  <Step title="Verify with Bot">
+    Send the verification command with your reference:
+    
+    ```
+    /verify_basic TXN_1234567890
+    /verify_biweekly TXN_1234567890
+    /verify_monthly TXN_1234567890
+    /verify_premium TXN_1234567890
+    ```
+    
+    Use the command matching your plan.
+  </Step>
+  
+  <Step title="Receive Access">
+    The bot verifies your payment with Paystack and sends:
+    
+    - ✅ Payment confirmation
+    - 📅 Expiry date
+    - 🔗 VIP channel invite link
+  </Step>
+</Steps>
+
+<Warning>
+**Important:** Make sure you use the correct verify command for your plan. If you paid ₦22,000 for Premium but use `/verify_basic`, the verification will fail due to amount mismatch.
+</Warning>
+
+---
+
+## Payment Verification Details
+
+### What Gets Verified
+
+When you submit a reference, the bot checks:
+
+1. **Payment Status** - Payment must be successful
+2. **Amount Match** - Amount must match the plan price exactly
+3. **Payment Channel** - Must be bank transfer
+4. **Duplicate Check** - Reference can't be used twice
+5. **Transaction Validity** - Payment must be genuine
+
+### Verification Success
+
+On successful verification, you receive:
+
+```
+✅ Payment Verified Successfully!
+
+━━━━━━━━━━━━━━━━━━━
+
+💎 Plan: Basic VIP
+📅 Expires: January 15, 2026
+
+━━━━━━━━━━━━━━━━━━━
+
+🔗 Join Channel:
+https://t.me/+ABC123xyz
+```
+
+### Verification Errors
+
+<AccordionGroup>
+  <Accordion title="❌ Reference Already Used">
+    **Cause:** This reference has already been redeemed by you or another user.
+    
+    **Solution:** Check if you already have access. If not, use a different reference from a new payment.
+  </Accordion>
+  
+  <Accordion title="❌ Amount Mismatch">
+    **Cause:** The payment amount doesn't match the plan price.
+    
+    **Example:** You paid ₦5,000 but used `/verify_premium` (requires ₦22,000)
+    
+    **Solution:** Use the correct verify command for your payment amount.
+  </Accordion>
+  
+  <Accordion title="❌ Payment Not Found">
+    **Cause:** Paystack can't find a transaction with that reference.
+    
+    **Solution:** 
+    - Double-check the reference for typos
+    - Wait a few minutes for the payment to process
+    - Contact support if payment was successful
+  </Accordion>
+  
+  <Accordion title="❌ Payment Pending">
+    **Cause:** Your bank transfer is still processing.
+    
+    **Solution:** Wait 5-10 minutes and try verification again.
+  </Accordion>
+  
+  <Accordion title="❌ Too Many Failed Attempts">
+    **Cause:** You've exceeded the rate limit (4 failed attempts).
+    
+    **Solution:** Wait 1 hour before trying again.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Rate Limiting
+
+To prevent abuse, the bot limits failed verification attempts:
+
+- **Maximum Attempts:** 4 failed verifications
+- **Block Duration:** 1 hour
+- **Reset:** Counter resets after successful verification
+
+<Tip>
+If you're blocked, wait 1 hour and ensure you have the correct reference before trying again.
+</Tip>
+
+---
+
+## After Payment
+
+### Immediate Access (New Subscribers)
+
+If this is your first subscription:
+
+1. ✅ Payment confirmed
+2. 🔗 Invite link sent
+3. Click link to join VIP channel
+4. 📱 Start receiving trading signals
+
+### Subscription Extension (Existing Members)
+
+If you already have an active subscription:
+
+1. ✅ Payment confirmed
+2. 📅 Expiry date extended
+3. No new invite link (you're already in the channel)
+4. Continue receiving signals with extended access
+
+**Example:**
+- Current expiry: December 20
+- You buy 7-day Basic on December 15
+- New expiry: December 27
+
+<Info>
+**Subscription Stacking:** You can buy multiple plans before expiry. The durations stack, extending your access continuously.
+</Info>
+
+---
+
+## Premium Plan Setup
+
+After verifying a **Premium plan** payment, the bot automatically starts the MT5 Auto Copier setup:
+
+<Steps>
+  <Step title="Payment Verified">
+    You receive your VIP channel invite link
+  </Step>
+  
+  <Step title="Auto Copier Setup Begins">
+    The bot prompts you to start MT5 account setup:
+    
+    ```
+    🤖 Copier Access Detected!
+    
+    Let's set up your MT5 Copier.
+    Please send your MT5 Account Number to begin!
+    ```
+  </Step>
+  
+  <Step title="Complete Setup">
+    Follow the guided setup process to configure your MT5 account.
+    
+    See [Auto Copier Setup](/features/auto-copier) for detailed instructions.
+  </Step>
+</Steps>
+
+---
+
+## Troubleshooting
+
+### I paid but didn't receive an invite link
+
+<Steps>
+  <Step title="Check Your Messages">
+    Scroll up in your chat with the bot - the link may have been sent already
+  </Step>
+  
+  <Step title="Verify Manually">
+    Try manual verification with your reference:
+    ```
+    /verify_basic YOUR_REFERENCE
+    ```
+  </Step>
+  
+  <Step title="Check Subscription Status">
+    Use `/status` to see if your subscription is active
+  </Step>
+  
+  <Step title="Contact Support">
+    If still no access, contact @pearsignals with:
+    - Your Telegram username
+    - Payment reference
+    - Screenshot of payment confirmation
+  </Step>
+</Steps>
+
+### My payment was successful but verification fails
+
+1. **Wait 5 minutes** - Paystack may still be processing
+2. **Check the amount** - Ensure you used the correct verify command for your payment
+3. **Try again** - Copy the reference carefully (no spaces or extra characters)
+4. **Contact support** - If it still fails after confirming the reference is correct
+
+### I can't find my reference number
+
+- **Paystack:** Check the success page after payment
+- **Bank App:** Look in transaction history for the reference
+- **Email:** Paystack sends a receipt to your email
+
+### Invite link expired
+
+Invite links expire after 24 hours for security.
+
+<Warning>
+If your invite link expires before you use it, contact @pearsignals to request a new link. Your subscription is still valid.
+</Warning>
+
+---
+
+## Payment Security
+
+<CardGroup cols={2}>
+  <Card title="Secure Processing" icon="shield">
+    All payments processed through Paystack (PCI DSS compliant)
+  </Card>
+  
+  <Card title="Bank Transfer Only" icon="building-columns">
+    No card details required - simple bank transfer
+  </Card>
+  
+  <Card title="Reference Protection" icon="lock">
+    Each reference can only be used once
+  </Card>
+  
+  <Card title="Encrypted Data" icon="key">
+    Payment data encrypted in transit and at rest
+  </Card>
+</CardGroup>
+
+---
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Subscription Plans" icon="gem" href="/features/subscription-plans">
+    Compare all available plans
+  </Card>
+  
+  <Card title="Auto Copier Setup" icon="robot" href="/features/auto-copier">
+    Set up MT5 Auto Copier (Premium users)
+  </Card>
+  
+  <Card title="Bot Commands" icon="terminal" href="/guides/bot-commands">
+    Learn all available commands
+  </Card>
+  
+  <Card title="Promo Codes" icon="tag" href="/features/promo-codes">
+    Get special discounts
+  </Card>
+</CardGroup>

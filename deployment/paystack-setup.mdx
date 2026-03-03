@@ -1,0 +1,498 @@
+---
+title: 'Paystack Configuration'
+description: 'Set up Paystack for payment processing and verification'
+icon: 'credit-card'
+---
+
+## Overview
+
+Paystack is the payment processor used by the Telegram Subscription Manager to accept payments in Nigerian Naira (NGN). This guide covers account setup, API key configuration, and webhook integration.
+
+## Prerequisites
+
+<Check>
+- A registered business or personal account in Nigeria
+- Valid bank account for receiving payments
+- Phone number and email for verification
+</Check>
+
+## Create Paystack Account
+
+<Steps>
+  <Step title="Sign Up">
+    1. Go to [Paystack](https://paystack.com)
+    2. Click **"Sign Up"** or **"Get Started"**
+    3. Choose account type:
+       - **Personal:** For individuals
+       - **Business:** For registered businesses
+    4. Fill in your details:
+       - Full name
+       - Email address
+       - Phone number
+       - Password
+    5. Click **"Create Account"**
+  </Step>
+
+  <Step title="Verify Email">
+    1. Check your email for verification link
+    2. Click the link to verify your email
+    3. You'll be redirected to the Paystack dashboard
+  </Step>
+
+  <Step title="Complete KYC (Know Your Customer)">
+    To activate your account for live payments:
+
+    1. Go to **Settings → Account**
+    2. Complete the required information:
+       - Business/Personal details
+       - Bank account information (for receiving settlements)
+       - Government-issued ID
+       - Business registration documents (if applicable)
+
+    <Info>
+      Test mode works immediately without KYC. Complete KYC only when ready for production.
+    </Info>
+  </Step>
+</Steps>
+
+## Get API Keys
+
+<Steps>
+  <Step title="Navigate to API Settings">
+    1. Log in to your [Paystack Dashboard](https://dashboard.paystack.co/)
+    2. Click **Settings** in the sidebar
+    3. Select **API Keys & Webhooks**
+  </Step>
+
+  <Step title="Copy Secret Key">
+    You'll see two types of keys:
+
+    <Tabs>
+      <Tab title="Test Keys">
+        **For Development:**
+        - **Test Public Key:** `pk_test_...` (not needed for this app)
+        - **Test Secret Key:** `sk_test_...` (use this for testing)
+
+        Use test keys to:
+        - Develop and test locally
+        - Verify integration without real money
+        - Use Paystack's test cards
+
+        <Note>
+          Test mode payments don't require KYC completion.
+        </Note>
+      </Tab>
+
+      <Tab title="Live Keys">
+        **For Production:**
+        - **Live Public Key:** `pk_live_...` (not needed for this app)
+        - **Live Secret Key:** `sk_live_...` (use this for real payments)
+
+        Use live keys to:
+        - Accept real payments from customers
+        - Receive actual settlements to your bank account
+
+        <Warning>
+          Live keys require completed KYC verification!
+        </Warning>
+      </Tab>
+    </Tabs>
+
+    **Copy the Secret Key** for the environment you want (test or live).
+  </Step>
+
+  <Step title="Add to Environment Variables">
+    Add your secret key to `.env.local`:
+
+    ```env .env.local
+    # For testing
+    PAYSTACK_SECRET_KEY=sk_test_your_test_secret_key_here
+
+    # For production (after KYC approval)
+    # PAYSTACK_SECRET_KEY=sk_live_your_live_secret_key_here
+    ```
+
+    <Warning>
+      Never commit your secret key to Git! Keep `.env.local` in `.gitignore`.
+    </Warning>
+  </Step>
+</Steps>
+
+## Configure Payment Plans
+
+The Telegram Subscription Manager supports multiple subscription plans defined in `src/lib/config.ts`:
+
+```typescript src/lib/config.ts
+export const PLANS = {
+  basic: {
+    name: 'Basic VIP',
+    amountKobo: 500000,  // NGN 5,000
+    durationDays: 7,
+    hasCopierAccess: false
+  },
+  biweekly: {
+    name: 'Bi-Weekly VIP',
+    amountKobo: 1000000,  // NGN 10,000
+    durationDays: 14,
+    hasCopierAccess: false
+  },
+  monthly: {
+    name: 'Monthly VIP',
+    amountKobo: 1500000,  // NGN 15,000
+    durationDays: 30,
+    hasCopierAccess: false
+  },
+  premium: {
+    name: 'Premium VIP + Copier',
+    amountKobo: 2200000,  // NGN 22,000
+    durationDays: 14,
+    hasCopierAccess: true
+  }
+}
+```
+
+<Info>
+  **Kobo:** Paystack uses kobo (smallest unit of Nigerian currency).
+  - NGN 1.00 = 100 kobo
+  - NGN 5,000 = 500,000 kobo
+</Info>
+
+### Update Bank Details
+
+Users will see bank details for manual transfers. Update them in `src/lib/config.ts`:
+
+```typescript src/lib/config.ts
+export const BANK_DETAILS = {
+  bankName: 'YOUR BANK NAME',
+  accountNumber: '0123456789',
+  accountName: 'Your Account Name'
+}
+```
+
+<Tip>
+  Use your **Paystack-provided account details** if you want to use Paystack's payment collection features.
+</Tip>
+
+## Set Up Webhooks (Optional)
+
+Webhooks allow Paystack to notify your app about payment events in real-time.
+
+<Note>
+  Webhooks are **optional** for this bot. The bot primarily uses the `/verify_basic` and `/verify_premium` commands which directly verify payments via the Paystack API.
+</Note>
+
+If you want to enable webhooks for additional automation:
+
+<Steps>
+  <Step title="Deploy Your Application">
+    Webhooks require a publicly accessible URL. Deploy to Vercel first:
+    
+    - Follow the [Vercel Deployment Guide](/deployment/vercel)
+    - Note your deployment URL (e.g., `https://your-app.vercel.app`)
+  </Step>
+
+  <Step title="Configure Webhook in Paystack">
+    1. Go to **Settings → API Keys & Webhooks**
+    2. Scroll to **Webhook URL**
+    3. Enter your webhook endpoint:
+       ```text
+       https://your-app.vercel.app/api/paystack/webhook
+       ```
+    4. Click **"Save Changes"**
+  </Step>
+
+  <Step title="Test Webhook">
+    Paystack provides a webhook testing tool:
+
+    1. In the webhook settings, click **"Test Webhook"**
+    2. Select an event type (e.g., `charge.success`)
+    3. Click **"Send Test"**
+    4. Verify your endpoint returns a 200 status
+
+    <Check>
+      Check Vercel logs to confirm webhook was received.
+    </Check>
+  </Step>
+</Steps>
+
+### Webhook Events
+
+The app listens for these Paystack events:
+
+| Event | Description | Action |
+|-------|-------------|--------|
+| `charge.success` | Payment completed successfully | Verify and process subscription |
+| `charge.failed` | Payment failed | Log for monitoring |
+| `refund.processed` | Refund completed | Update subscription status |
+
+## Test Payments
+
+Before going live, test the payment flow:
+
+### Test Cards
+
+Paystack provides test cards for different scenarios:
+
+<Tabs>
+  <Tab title="Successful Payment">
+    **Card Number:** `4084084084084081`
+    - **CVV:** Any 3 digits
+    - **Expiry:** Any future date
+    - **PIN:** `0000`
+    - **OTP:** `123456`
+
+    Use this to test successful subscriptions.
+  </Tab>
+
+  <Tab title="Insufficient Funds">
+    **Card Number:** `5060666666666666666`
+    - **CVV:** Any 3 digits
+    - **Expiry:** Any future date
+    - **PIN:** `0000`
+    - **OTP:** `123456`
+
+    Payment will fail with "Insufficient funds" error.
+  </Tab>
+
+  <Tab title="Declined">
+    **Card Number:** `5060666666666666666`
+    - Enter wrong PIN 3 times
+
+    Payment will be declined.
+  </Tab>
+</Tabs>
+
+### Testing Workflow
+
+<Steps>
+  <Step title="Make Test Payment">
+    1. Use Paystack's test payment page or integrate with your frontend
+    2. Use one of the test card numbers above
+    3. Complete the payment flow
+    4. Note the **transaction reference** (e.g., `T123456789`)
+  </Step>
+
+  <Step title="Verify via Bot">
+    1. Open your Telegram bot
+    2. Send command:
+       ```text
+       /verify_basic T123456789
+       ```
+    3. Bot should verify the payment and grant access
+  </Step>
+
+  <Step title="Check Database">
+    Verify subscription was created:
+    ```bash
+    npx prisma studio
+    ```
+    
+    Look for the subscription in the `Subscription` table.
+  </Step>
+</Steps>
+
+<Info>
+  Test mode transactions appear in your Paystack dashboard but don't involve real money.
+</Info>
+
+## Go Live
+
+When ready to accept real payments:
+
+<Steps>
+  <Step title="Complete KYC">
+    Ensure your Paystack account is fully verified:
+    - Business/personal details submitted
+    - Bank account verified
+    - Identity documents approved
+  </Step>
+
+  <Step title="Get Live API Key">
+    1. Go to **Settings → API Keys & Webhooks**
+    2. Copy your **Live Secret Key** (`sk_live_...`)
+  </Step>
+
+  <Step title="Update Environment Variables">
+    **In Vercel:**
+    1. Go to **Project Settings → Environment Variables**
+    2. Update `PAYSTACK_SECRET_KEY` with your live key
+    3. Redeploy your application
+
+    **Locally (optional):**
+    ```env .env.local
+    PAYSTACK_SECRET_KEY=sk_live_your_live_secret_key_here
+    ```
+  </Step>
+
+  <Step title="Test with Real Payment">
+    Make a small real payment to verify:
+    1. Use your own card for a small amount
+    2. Verify payment via bot
+    3. Check channel access works
+    4. Verify settlement appears in Paystack dashboard
+  </Step>
+</Steps>
+
+<Warning>
+  **Before going live:**
+  - Test all subscription plans
+  - Verify expiry cron job works
+  - Test edge cases (wrong amounts, invalid references)
+  - Ensure customer support contact is visible
+</Warning>
+
+## Payment Verification Flow
+
+Understanding how payments are verified:
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Bot
+    participant Paystack
+    participant Database
+
+    User->>Paystack: Make payment
+    Paystack->>User: Transaction reference
+    User->>Bot: /verify_basic REFERENCE
+    Bot->>Paystack: GET /transaction/verify/:reference
+    Paystack->>Bot: Payment details (amount, status)
+    Bot->>Bot: Validate amount matches plan
+    Bot->>Database: Check reference not used
+    Bot->>Bot: Create invite link
+    Bot->>Database: Save subscription
+    Bot->>User: Invite link + success message
+```
+
+### Verification Checks
+
+The bot performs these checks before granting access:
+
+1. ✅ **Valid reference format:** Basic validation
+2. ✅ **Payment exists:** Paystack API confirms transaction
+3. ✅ **Payment successful:** Status is "success"
+4. ✅ **Correct amount:** Matches the plan being verified
+5. ✅ **Reference unused:** Not redeemed before
+6. ✅ **Not rate limited:** User hasn't failed too many times
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Invalid API Key Error">
+    **Error:** `"Invalid key"`
+
+    **Solutions:**
+    1. Verify you copied the **Secret Key**, not Public Key
+    2. Check for extra spaces or quotes in environment variable
+    3. Ensure using correct key for environment (test vs live)
+    4. Verify key starts with `sk_test_` or `sk_live_`
+
+    **Test API key:**
+    ```bash
+    curl https://api.paystack.co/transaction \
+      -H "Authorization: Bearer YOUR_SECRET_KEY" \
+      -H "Content-Type: application/json"
+    ```
+  </Accordion>
+
+  <Accordion title="Payment Verification Failing">
+    **Common causes:**
+
+    1. **Wrong reference format:**
+       - Should be alphanumeric
+       - Check user didn't add spaces
+       - Reference is case-sensitive
+
+    2. **Payment not successful:**
+       - Check status in Paystack dashboard
+       - User might have abandoned payment
+       - Payment might have failed
+
+    3. **Amount mismatch:**
+       - User paid wrong amount
+       - User used wrong command (e.g., paid NGN 22,000 but used `/verify_basic`)
+
+    4. **Reference already used:**
+       - Check database for existing subscription with that reference
+       - User trying to reuse old payment
+  </Accordion>
+
+  <Accordion title="Webhook Not Receiving Events">
+    **Troubleshooting:**
+
+    1. **Verify webhook URL:**
+       ```bash
+       curl https://your-app.vercel.app/api/paystack/webhook
+       ```
+       Should return 200 status.
+
+    2. **Check Paystack webhook logs:**
+       - Go to **Settings → API Keys & Webhooks**
+       - Scroll to **Webhook Logs**
+       - Check delivery status and errors
+
+    3. **Test webhook manually:**
+       Use Paystack's webhook testing tool in dashboard.
+
+    4. **Verify signature validation:**
+       Ensure webhook handler validates Paystack signature.
+  </Accordion>
+
+  <Accordion title="Settlements Not Arriving">
+    **Check settlement schedule:**
+    - New accounts: T+7 days (7 days after transaction)
+    - Established accounts: T+2 or T+1 days
+
+    **Verify bank details:**
+    1. Go to **Settings → Account**
+    2. Check bank account information
+    3. Ensure account is verified
+
+    **Check settlement history:**
+    - Go to **Settlements** in dashboard
+    - View pending and completed settlements
+    - Check for any holds or issues
+  </Accordion>
+</AccordionGroup>
+
+## Security Best Practices
+
+<Warning>
+  **Protect Your Secret Key:**
+  - Never commit to version control
+  - Never share publicly or in screenshots
+  - Regenerate if compromised
+  - Use environment variables only
+</Warning>
+
+<Tip>
+  **Monitor Transactions:** Regularly check your Paystack dashboard for:
+  - Failed payments
+  - Unusual transaction patterns
+  - Chargebacks or disputes
+  - Settlement status
+</Tip>
+
+## Paystack Fees
+
+Paystack charges per transaction:
+
+| Transaction Amount | Fee |
+|-------------------|-----|
+| Local cards | 1.5% capped at NGN 2,000 |
+| International cards | 3.9% |
+
+<Info>
+  Fees are automatically deducted from settlements. You receive the net amount.
+</Info>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Database Setup" icon="database" href="/deployment/database-setup">
+    Configure MongoDB and Prisma
+  </Card>
+  <Card title="Deploy to Vercel" icon="rocket" href="/deployment/vercel">
+    Deploy your complete application
+  </Card>
+</CardGroup>

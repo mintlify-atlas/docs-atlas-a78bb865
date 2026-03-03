@@ -1,0 +1,518 @@
+---
+title: 'Installation'
+description: 'Complete installation guide with prerequisites and detailed configuration'
+icon: 'download'
+---
+
+## Prerequisites
+
+Before installing the Telegram Subscription Manager, ensure you have the following:
+
+<AccordionGroup>
+  <Accordion title="Node.js 18 or higher" icon="node-js">
+    The bot requires Node.js 18+ for modern JavaScript features and Next.js 16 compatibility.
+
+    **Check your version:**
+    ```bash
+    node --version
+    ```
+
+    **Install/Update Node.js:**
+    - Download from [nodejs.org](https://nodejs.org/)
+    - Or use [nvm](https://github.com/nvm-sh/nvm) for version management
+  </Accordion>
+
+  <Accordion title="MongoDB Atlas Account" icon="database">
+    MongoDB is used to store subscriptions, user data, and MT5 configurations.
+
+    **Setup Steps:**
+    1. Create free account at [mongodb.com/cloud/atlas](https://www.mongodb.com/cloud/atlas)
+    2. Create a new cluster (M0 free tier is sufficient for most use cases)
+    3. Create a database user with read/write permissions
+    4. Whitelist IP address `0.0.0.0/0` (allows connections from Vercel)
+    5. Get your connection string (format: `mongodb+srv://username:password@cluster.mongodb.net/database`)
+
+    <Warning>
+      Keep your database credentials secure. Use a strong password and never commit it to version control.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Paystack Account" icon="credit-card">
+    Paystack processes payments from Nigerian users.
+
+    **Setup Steps:**
+    1. Sign up at [paystack.com](https://paystack.com)
+    2. Complete business verification (required for live mode)
+    3. Go to Settings → API Keys
+    4. Copy your Secret Key (starts with `sk_live_` or `sk_test_`)
+
+    <Info>
+      Start with test mode (`sk_test_`) during development. Switch to live mode (`sk_live_`) when ready for production.
+    </Info>
+  </Accordion>
+
+  <Accordion title="Telegram Account" icon="telegram">
+    You'll need a Telegram account to create and manage your bot.
+
+    **What you'll do:**
+    - Create a bot via [@BotFather](https://t.me/BotFather)
+    - Create a private channel for VIP members
+    - Configure bot commands and permissions
+  </Accordion>
+
+  <Accordion title="MetaCopier Account (Optional)" icon="copy">
+    Required only if you plan to offer Premium plan with MT5 Auto Copier.
+
+    **Setup Steps:**
+    1. Sign up at [metacopier.com](https://metacopier.com)
+    2. Get your API credentials
+    3. Configure master trading account
+    4. Add credentials to environment variables
+
+    <Note>
+      The bot works perfectly without MetaCopier for Basic, Bi-Weekly, and Monthly plans. Premium features require MetaCopier integration.
+    </Note>
+  </Accordion>
+</AccordionGroup>
+
+## Installation Steps
+
+### 1. Telegram Bot Setup
+
+<Steps>
+  <Step title="Create Bot with BotFather">
+    Open Telegram and search for [@BotFather](https://t.me/BotFather):
+
+    1. Send `/newbot` command
+    2. Provide a display name (e.g., "VIP Signals Bot")
+    3. Provide a username ending in "bot" (e.g., "vipsignals_bot")
+    4. Save the bot token provided (format: `123456789:ABCdefGHIjklMNOpqrsTUVwxyz`)
+
+    <CodeGroup>
+    ```bash Example
+    You: /newbot
+    BotFather: Alright, a new bot. How are we going to call it?
+    You: VIP Signals Bot
+    BotFather: Good. Now let's choose a username for your bot.
+    You: vipsignals_bot
+    BotFather: Done! Your token is 123456789:ABCdefGHIjklMNOpqrsTUVwxyz
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Configure Bot Commands">
+    Tell BotFather about your bot's commands. Send `/setcommands` to BotFather, select your bot, then paste:
+
+    ```
+    start - Welcome message and payment instructions
+    pay - Get payment link for subscription
+    verify_basic - Verify Basic plan payment (7 days)
+    verify_biweekly - Verify Bi-Weekly plan payment (14 days)
+    verify_monthly - Verify Monthly plan payment (30 days)
+    verify_premium - Verify Premium plan payment (14 days + copier)
+    verify_promo - Verify promo code payment
+    status - Check subscription status
+    mt5setup - Setup MT5 Auto Copier (Premium only)
+    settings - Configure copier settings (Premium only)
+    mystats - View copier statistics (Premium only)
+    help - Show help and instructions
+    ```
+
+    This enables auto-complete when users type `/` in the chat.
+  </Step>
+
+  <Step title="Create Private Channel">
+    Create a private Telegram channel for your VIP members:
+
+    1. Open Telegram and create a new channel
+    2. Set it to **Private**
+    3. Name it (e.g., "VIP Signals Channel")
+    4. Add some initial content
+  </Step>
+
+  <Step title="Get Channel ID">
+    You need the numeric ID of your channel:
+
+    1. Forward any message from your channel to [@userinfobot](https://t.me/userinfobot)
+    2. The bot will reply with details including the channel ID
+    3. Copy the ID (format: `-100xxxxxxxxxx`)
+
+    <Info>
+      Channel IDs always start with `-100` for supergroups and channels.
+    </Info>
+  </Step>
+
+  <Step title="Add Bot as Channel Admin">
+    Your bot needs admin permissions to manage the channel:
+
+    1. Open your private channel
+    2. Go to channel settings → Administrators
+    3. Click "Add Administrator"
+    4. Search for your bot by username
+    5. Grant these permissions:
+       - ✅ **Invite users via link** (required for sending invite links)
+       - ✅ **Restrict members** (required for banning expired users)
+    6. Save changes
+
+    <Warning>
+      Without these permissions, the bot cannot add or remove users automatically.
+    </Warning>
+  </Step>
+</Steps>
+
+### 2. Project Setup
+
+<Steps>
+  <Step title="Clone Repository">
+    Get the source code:
+
+    ```bash
+    git clone <your-repository-url>
+    cd telegram-subscription-manager
+    ```
+  </Step>
+
+  <Step title="Install Dependencies">
+    Install all required npm packages:
+
+    ```bash
+    npm install
+    ```
+
+    This installs:
+    - Next.js 16 (framework)
+    - Prisma (database ORM)
+    - React 19 (UI library)
+    - TypeScript (type safety)
+  </Step>
+
+  <Step title="Configure Environment Variables">
+    Create a `.env.local` file in the project root:
+
+    ```bash .env.local
+    # ===========================
+    # Telegram Configuration
+    # ===========================
+    TELEGRAM_BOT_TOKEN=123456789:ABCdefGHIjklMNOpqrsTUVwxyz
+    TELEGRAM_CHANNEL_ID=-100xxxxxxxxxx
+
+    # ===========================
+    # Paystack Configuration
+    # ===========================
+    PAYSTACK_SECRET_KEY=sk_test_your_paystack_secret_key
+
+    # ===========================
+    # Database Configuration
+    # ===========================
+    DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/vipbot?retryWrites=true&w=majority
+
+    # ===========================
+    # Security
+    # ===========================
+    # Generate a random string for cron job authentication
+    CRON_SECRET=your_random_secret_string_here
+
+    # ===========================
+    # Application
+    # ===========================
+    NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+    # ===========================
+    # MetaCopier (Optional - Premium only)
+    # ===========================
+    # METACOPIER_API_KEY=your_metacopier_api_key
+    # METACOPIER_MASTER_ACCOUNT_ID=your_master_account_id
+    ```
+
+    <Accordion title="How to generate CRON_SECRET">
+      Generate a secure random string using one of these methods:
+
+      **Using OpenSSL (Mac/Linux):**
+      ```bash
+      openssl rand -hex 32
+      ```
+
+      **Using Node.js:**
+      ```bash
+      node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+      ```
+
+      **Using online generator:**
+      Visit [random.org](https://www.random.org/strings/) and generate a 64-character string.
+    </Accordion>
+
+    <Warning>
+      Never commit `.env.local` to version control. It's already in `.gitignore` by default.
+    </Warning>
+  </Step>
+
+  <Step title="Initialize Database">
+    Setup your MongoDB database with Prisma:
+
+    ```bash
+    # Generate Prisma Client
+    npx prisma generate
+
+    # Push database schema (creates collections)
+    npx prisma db push
+    ```
+
+    This creates the following collections in MongoDB:
+    - `Subscription` - Stores all user subscriptions
+    - `User` - Tracks all bot users
+    - `Mt5Setup` - Stores MT5 account configurations (Premium)
+    - `ConversationState` - Manages multi-step user flows
+    - `PromoCode` - Manages promotional codes
+
+    <Info>
+      MongoDB uses `db push` instead of migrations. Changes to `prisma/schema.prisma` can be applied with `npx prisma db push`.
+    </Info>
+  </Step>
+
+  <Step title="Verify Installation">
+    Check that everything is set up correctly:
+
+    ```bash
+    # Start development server
+    npm run dev
+    ```
+
+    You should see:
+    ```
+    ▲ Next.js 16.1.6
+    - Local:        http://localhost:3000
+    - Ready in 2.3s
+    ```
+  </Step>
+</Steps>
+
+### 3. Configure Subscription Plans
+
+Customize plans to match your business model by editing `src/lib/config.ts`:
+
+```typescript src/lib/config.ts
+export const PLANS = {
+  basic: {
+    name: 'Basic VIP',
+    amountKobo: 500000,  // ₦5,000 (amount in kobo)
+    durationDays: 7,
+    hasCopierAccess: false
+  },
+  biweekly: {
+    name: 'Bi-Weekly VIP',
+    amountKobo: 1000000,  // ₦10,000
+    durationDays: 14,
+    hasCopierAccess: false
+  },
+  monthly: {
+    name: 'Monthly VIP',
+    amountKobo: 1500000,  // ₦15,000
+    durationDays: 30,
+    hasCopierAccess: false
+  },
+  premium: {
+    name: 'Premium VIP + Copier',
+    amountKobo: 2200000,  // ₦22,000
+    durationDays: 14,
+    hasCopierAccess: true
+  },
+  promo: {
+    name: 'Promo VIP',
+    amountKobo: 300000,  // ₦3,000
+    durationDays: 7,
+    hasCopierAccess: false
+  }
+} as const
+```
+
+<Note>
+  Paystack amounts are in **kobo** (smallest currency unit). ₦1,000 = 100,000 kobo.
+</Note>
+
+### 4. Configure Bank Details (Optional)
+
+If you want to display bank account information in messages:
+
+```typescript src/lib/config.ts
+export const BANK_DETAILS = {
+  bankName: 'YOUR BANK NAME',
+  accountNumber: '0123456789',
+  accountName: 'Your Account Name'
+}
+```
+
+### 5. Set Admin User ID
+
+Set your Telegram user ID to access admin commands:
+
+```typescript src/lib/config.ts
+// Get your user ID from @userinfobot
+export const ADMIN_ID = 123456789
+```
+
+Admin-only commands:
+- `/broadcast` - Send message to all users
+- `/broadcast_active` - Send to active subscribers only
+- `/broadcast_premium` - Send to premium users only
+- `/broadcast_promo` - Send promo offer with payment button
+- `/botstats` - View bot statistics
+- `/checkuser <id|username>` - Look up specific user
+
+## Development Setup
+
+### Local Testing with ngrok
+
+For local development, use ngrok to expose your localhost to the internet:
+
+<Steps>
+  <Step title="Install ngrok">
+    ```bash
+    npm install -g ngrok
+    # or use npx (no installation needed)
+    ```
+  </Step>
+
+  <Step title="Start Your Server">
+    ```bash
+    npm run dev
+    ```
+  </Step>
+
+  <Step title="Create Tunnel">
+    In a new terminal:
+    ```bash
+    ngrok http 3000
+    ```
+
+    Copy the HTTPS URL (e.g., `https://abc123.ngrok.io`)
+  </Step>
+
+  <Step title="Set Webhook">
+    ```bash
+    curl "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook?url=https://abc123.ngrok.io/api/telegram/webhook"
+    ```
+
+    You should see:
+    ```json
+    {"ok":true,"result":true,"description":"Webhook was set"}
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  ngrok URLs change every time you restart. You'll need to reset the webhook each time.
+</Warning>
+
+### Database Management
+
+Use Prisma Studio to view and edit your database:
+
+```bash
+npx prisma studio
+```
+
+This opens a web interface at `http://localhost:5555` where you can:
+- View all subscriptions
+- Manually edit user data
+- Delete test records
+- Check MT5 configurations
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Error: Cannot find module 'prisma'">
+    **Solution:**
+    ```bash
+    npm install
+    npx prisma generate
+    ```
+  </Accordion>
+
+  <Accordion title="MongoDB connection timeout">
+    **Possible causes:**
+    - Database URL is incorrect
+    - IP address not whitelisted
+    - Database user doesn't have permissions
+
+    **Solution:**
+    1. Check your connection string format
+    2. Add `0.0.0.0/0` to MongoDB Atlas Network Access
+    3. Verify database user has read/write permissions
+  </Accordion>
+
+  <Accordion title="Bot not responding to commands">
+    **Possible causes:**
+    - Webhook not set
+    - Server not running
+    - Bot token invalid
+
+    **Solution:**
+    1. Check webhook status:
+       ```bash
+       curl https://api.telegram.org/bot<TOKEN>/getWebhookInfo
+       ```
+    2. Verify server is running: `npm run dev`
+    3. Check server logs for errors
+    4. Confirm `TELEGRAM_BOT_TOKEN` is correct
+  </Accordion>
+
+  <Accordion title="Invite links return 'error creating invite link'">
+    **Possible causes:**
+    - Bot is not an admin in the channel
+    - Bot lacks required permissions
+    - Channel ID is incorrect
+
+    **Solution:**
+    1. Verify bot is an administrator in the channel
+    2. Check bot has "Invite users via link" permission
+    3. Confirm channel ID starts with `-100`
+    4. Test manually creating invite link in Telegram
+  </Accordion>
+
+  <Accordion title="Payment verification always fails">
+    **Possible causes:**
+    - Paystack secret key is wrong
+    - Using test key in production or vice versa
+    - Reference format is invalid
+
+    **Solution:**
+    1. Verify `PAYSTACK_SECRET_KEY` is correct
+    2. Check you're using the right key for your environment (test vs live)
+    3. Test with Paystack test cards in test mode
+    4. Check Paystack dashboard for transaction status
+  </Accordion>
+
+  <Accordion title="TypeScript errors during build">
+    **Solution:**
+    ```bash
+    # Delete node_modules and reinstall
+    rm -rf node_modules
+    npm install
+
+    # Regenerate Prisma client
+    npx prisma generate
+
+    # Rebuild
+    npm run build
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+Now that installation is complete:
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Follow the quick start guide to deploy
+  </Card>
+  <Card title="Deployment Guide" icon="cloud" href="/deployment/vercel">
+    Deploy to production with Vercel
+  </Card>
+  <Card title="API Reference" icon="book" href="/api/telegram-webhook">
+    Explore all webhook endpoints
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration/environment-variables">
+    Configure environment variables and settings
+  </Card>
+</CardGroup>

@@ -1,0 +1,612 @@
+---
+title: 'Promo Codes'
+description: 'Create and manage promotional offers to drive user acquisition'
+icon: 'ticket'
+---
+
+Promo codes allow you to offer special pricing, free trials, and limited-time promotions to boost subscriptions and reward loyal users.
+
+## How Promo Codes Work
+
+The system supports two types of promo codes:
+
+<Steps>
+  <Step title="Hardcoded Promo Codes">
+    Built into the source code for common scenarios:
+    - `EXTRA` - 1 week Premium + Meta Copier (FREE)
+    - `EXTRA2` - 2 weeks Premium + Meta Copier (FREE)
+    - `VIP` - 1 week Basic Only (FREE)
+    - `DISCOUNT` - 1 week Basic for ₦3,000 (generates payment link)
+  </Step>
+  
+  <Step title="Custom Database Promo Codes">
+    Created dynamically with custom:
+    - Plan types
+    - Durations
+    - Pricing
+    - Usage limits
+    - Expiration dates
+  </Step>
+</Steps>
+
+## Hardcoded Promo Codes
+
+These are immediately available without setup.
+
+### FREE Promo Codes
+
+<CodeGroup>
+
+```bash EXTRA (Premium 1 Week)
+/promo EXTRA
+
+✅ Grants: 1 week Premium + Auto Copier
+💰 Cost: FREE
+🔄 Usage: One-time per user
+```
+
+```bash EXTRA2 (Premium 2 Weeks)
+/promo EXTRA2
+
+✅ Grants: 2 weeks Premium + Auto Copier
+💰 Cost: FREE
+🔄 Usage: One-time per user
+```
+
+```bash VIP (Basic 1 Week)
+/promo VIP
+
+✅ Grants: 1 week Basic (manual copying)
+💰 Cost: FREE
+🔄 Usage: One-time per user
+```
+
+</CodeGroup>
+
+<Info>
+Free codes are perfect for influencer campaigns, referral rewards, or compensating users for issues.
+</Info>
+
+### PAID Promo Codes
+
+```bash DISCOUNT (Basic ₦3,000)
+/promo DISCOUNT
+
+✅ Grants: 1 week Basic
+💰 Cost: ₦3,000 (40% discount from ₦5,000)
+🔗 Generates: Payment link
+```
+
+When user enters `DISCOUNT`, they receive a payment button. After payment, subscription activates.
+
+## Database Promo Codes
+
+Create flexible, trackable promo codes stored in the database.
+
+### Promo Code Schema
+
+```prisma
+model PromoCode {
+  id               String   @id
+  code             String   @unique
+  name             String?  // Display name
+  
+  // Plan configuration
+  planType         String   // "basic", "premium", "biweekly", "monthly"
+  durationDays     Int
+  hasCopierAccess  Boolean  @default(false)
+  
+  // Pricing
+  isFree           Boolean  @default(false)
+  amountKobo       Int?     // If not free
+  
+  // Expiry
+  expiresAt        DateTime
+  
+  // Usage limits
+  usageLimit       Int?     // Max total uses (null = unlimited)
+  usageCount       Int      @default(0)
+  perUserLimit     Int      @default(1)
+  
+  // Metadata
+  createdBy        String   @default("admin")
+  isActive         Boolean  @default(true)
+  
+  createdAt        DateTime
+  updatedAt        DateTime
+}
+```
+
+### Create Promo Code
+
+Use Prisma to create promo codes:
+
+```javascript
+await prisma.promoCode.create({
+  data: {
+    code: 'NEWYEAR2025',
+    name: 'New Year Special 2025',
+    planType: 'monthly',
+    durationDays: 30,
+    hasCopierAccess: false,
+    isFree: false,
+    amountKobo: 1000000, // ₦10,000
+    expiresAt: new Date('2025-01-31'),
+    usageLimit: 100,
+    perUserLimit: 1,
+    isActive: true
+  }
+})
+```
+
+<Warning>
+Code must be UPPERCASE and unique. Duplicate codes will cause errors.
+</Warning>
+
+### Example Promo Campaigns
+
+<Accordion title="Limited-Time Free Trial">
+
+```javascript
+await prisma.promoCode.create({
+  data: {
+    code: 'FREETRIAL',
+    name: 'Free 7-Day Trial',
+    planType: 'basic',
+    durationDays: 7,
+    hasCopierAccess: false,
+    isFree: true,
+    expiresAt: new Date('2025-12-31'),
+    usageLimit: 500,
+    perUserLimit: 1,
+    isActive: true
+  }
+})
+```
+
+**Use case:** Acquisition campaign to convert free users
+
+</Accordion>
+
+<Accordion title="Influencer Exclusive Offer">
+
+```javascript
+await prisma.promoCode.create({
+  data: {
+    code: 'INFLUENCER50',
+    name: 'Influencer 50% Off',
+    planType: 'premium',
+    durationDays: 14,
+    hasCopierAccess: true,
+    isFree: false,
+    amountKobo: 1100000, // ₦11,000 (50% off ₦22,000)
+    expiresAt: new Date('2025-06-30'),
+    usageLimit: 50,
+    perUserLimit: 1,
+    isActive: true
+  }
+})
+```
+
+**Use case:** Partner with influencer, track conversions
+
+</Accordion>
+
+<Accordion title="Loyalty Reward">
+
+```javascript
+await prisma.promoCode.create({
+  data: {
+    code: 'LOYAL30',
+    name: 'Loyalty Bonus - 30 Days',
+    planType: 'premium',
+    durationDays: 30,
+    hasCopierAccess: true,
+    isFree: true,
+    expiresAt: new Date('2025-03-31'),
+    usageLimit: null, // Unlimited
+    perUserLimit: 1,
+    isActive: true
+  }
+})
+```
+
+**Use case:** Reward users who made 3+ purchases
+
+</Accordion>
+
+<Accordion title="Flash Sale">
+
+```javascript
+await prisma.promoCode.create({
+  data: {
+    code: 'FLASH24',
+    name: '24-Hour Flash Sale',
+    planType: 'biweekly',
+    durationDays: 14,
+    hasCopierAccess: false,
+    isFree: false,
+    amountKobo: 700000, // ₦7,000 (30% off ₦10,000)
+    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+    usageLimit: 30,
+    perUserLimit: 1,
+    isActive: true
+  }
+})
+```
+
+**Use case:** Urgency-driven conversion campaign
+
+</Accordion>
+
+## Broadcast Promo Command
+
+Send promotional offers to all users:
+
+```
+/broadcast_promo
+```
+
+This command:
+1. Creates a fresh payment link for ₦3,000 (7-day Basic plan)
+2. Sends message to ALL users with payment button
+3. Links expire after 48 hours
+4. Includes "Verify Promo Payment" button
+
+### Promo Broadcast Flow
+
+<Steps>
+  <Step title="Admin Runs Command">
+    ```
+    /broadcast_promo
+    ```
+  </Step>
+  
+  <Step title="System Creates Links">
+    Generates payment link with metadata:
+    ```javascript
+    {
+      planType: 'promo',
+      metadata: {
+        broadcastTimestamp: Date.now().toString()
+      }
+    }
+    ```
+  </Step>
+  
+  <Step title="Users Receive Message">
+    ```
+    🔥 SPECIAL PROMO OFFER!
+    
+    💎 LIMITED TIME: 7 Days for ONLY ₦3,000!
+    
+    That's ₦2,000 OFF the regular Basic plan!
+    
+    ⚠️ Links expire in 48 hours
+    
+    [🔥 Get ₦3,000 Promo (7 Days)]
+    [✅ Verify Promo Payment]
+    ```
+  </Step>
+  
+  <Step title="User Clicks & Pays">
+    Payment link opens → User completes payment
+  </Step>
+  
+  <Step title="User Verifies">
+    Clicks "Verify Promo Payment" → Runs `/verify_promo REFERENCE`
+  </Step>
+  
+  <Step title="Access Granted">
+    Subscription created → Invite link sent
+  </Step>
+</Steps>
+
+<Warning>
+**Promo Link Expiry:**
+- Links expire 48 hours after broadcast
+- Each link works ONCE only
+- Users who click after expiry must wait for next broadcast
+</Warning>
+
+## User Redemption Flow
+
+How users redeem promo codes:
+
+### Free Promo Code
+
+<Steps>
+  <Step title="User Enters Code">
+    ```
+    /promo EXTRA
+    ```
+  </Step>
+  
+  <Step title="System Validates">
+    - Check if code exists (hardcoded or database)
+    - Verify not expired (`expiresAt` > now)
+    - Check usage limits not exceeded
+    - Confirm user hasn't used before
+  </Step>
+  
+  <Step title="Create Subscription">
+    ```javascript
+    await prisma.subscription.create({
+      data: {
+        telegramUserId: user.id,
+        paystackRef: promoCode, // Store code as reference
+        amountKobo: 0, // Free
+        planType: 'premium',
+        hasCopierAccess: true,
+        expiresAt: calculateExpiryDate('premium', currentExpiry)
+      }
+    })
+    ```
+  </Step>
+  
+  <Step title="Update Usage Count">
+    ```javascript
+    await prisma.promoCode.update({
+      where: { code: promoCode },
+      data: { usageCount: { increment: 1 } }
+    })
+    ```
+  </Step>
+  
+  <Step title="Grant Access">
+    Send invite link or extend existing subscription
+  </Step>
+</Steps>
+
+### Paid Promo Code
+
+<Steps>
+  <Step title="User Enters Code">
+    ```
+    /promo DISCOUNT
+    ```
+  </Step>
+  
+  <Step title="System Generates Payment Link">
+    ```javascript
+    const response = await fetch('/api/payment/link', {
+      method: 'POST',
+      body: JSON.stringify({
+        telegramId: user.id,
+        planType: 'custom',
+        metadata: { promoCode: 'DISCOUNT' }
+      })
+    })
+    ```
+  </Step>
+  
+  <Step title="User Receives Button">
+    ```
+    🎁 Special Offer!
+    
+    ✨ Get 7 Days for ₦3,000!
+    
+    [🔥 Pay Now]
+    ```
+  </Step>
+  
+  <Step title="User Pays">
+    Completes payment through Paystack
+  </Step>
+  
+  <Step title="User Verifies">
+    ```
+    /verify_basic REFERENCE
+    ```
+  </Step>
+  
+  <Step title="Access Granted">
+    Subscription created with promo pricing
+  </Step>
+</Steps>
+
+## Promo Code Validation
+
+The system performs these checks:
+
+### 1. Code Exists
+
+```javascript
+const promo = await prisma.promoCode.findUnique({
+  where: { code: promoCode.toUpperCase() }
+})
+
+if (!promo) {
+  return 'Code not found'
+}
+```
+
+### 2. Code Active
+
+```javascript
+if (!promo.isActive) {
+  return 'Code is inactive'
+}
+```
+
+### 3. Not Expired
+
+```javascript
+if (new Date(promo.expiresAt) < new Date()) {
+  return 'Code has expired'
+}
+```
+
+### 4. Usage Limit
+
+```javascript
+if (promo.usageLimit && promo.usageCount >= promo.usageLimit) {
+  return 'Code usage limit reached'
+}
+```
+
+### 5. Per-User Limit
+
+```javascript
+const userUsageCount = await prisma.subscription.count({
+  where: {
+    telegramUserId: user.id,
+    paystackRef: { equals: promoCode, mode: 'insensitive' }
+  }
+})
+
+if (userUsageCount >= promo.perUserLimit) {
+  return 'You already used this code'
+}
+```
+
+<Info>
+All validation happens before creating subscription to prevent abuse.
+</Info>
+
+## Managing Promo Codes
+
+### List Active Promo Codes
+
+```javascript
+const activeCodes = await prisma.promoCode.findMany({
+  where: {
+    isActive: true,
+    expiresAt: { gt: new Date() }
+  },
+  orderBy: { createdAt: 'desc' }
+})
+
+console.log('Active Codes:', activeCodes)
+```
+
+### Disable Promo Code
+
+```javascript
+await prisma.promoCode.update({
+  where: { code: 'OLDPROMO' },
+  data: { isActive: false }
+})
+```
+
+### Extend Expiration
+
+```javascript
+await prisma.promoCode.update({
+  where: { code: 'FLASH24' },
+  data: {
+    expiresAt: new Date('2025-12-31')
+  }
+})
+```
+
+### Check Usage Stats
+
+```javascript
+const promo = await prisma.promoCode.findUnique({
+  where: { code: 'NEWYEAR2025' }
+})
+
+const remaining = promo.usageLimit 
+  ? promo.usageLimit - promo.usageCount 
+  : 'Unlimited'
+
+console.log(`
+Promo: ${promo.name}
+Used: ${promo.usageCount}
+Remaining: ${remaining}
+Expires: ${promo.expiresAt.toLocaleDateString()}
+`)
+```
+
+### Find Top Performing Codes
+
+```javascript
+const topCodes = await prisma.promoCode.findMany({
+  orderBy: { usageCount: 'desc' },
+  take: 10
+})
+
+topCodes.forEach((code, i) => {
+  console.log(`${i+1}. ${code.code}: ${code.usageCount} uses`)
+})
+```
+
+## Promo Code Best Practices
+
+<Steps>
+  <Step title="Use Memorable Codes">
+    - `WELCOME` better than `XYZ123`
+    - `SUMMER2025` better than `PROMO47`
+    - Short and easy to type
+  </Step>
+  
+  <Step title="Set Clear Expiration">
+    - Use urgency: 24-72 hours for flash sales
+    - Monthly campaigns: 30 days
+    - Seasonal: End of season date
+  </Step>
+  
+  <Step title="Limit Usage">
+    - First 50 users: Creates FOMO
+    - One per user: Prevents abuse
+    - Track performance by code
+  </Step>
+  
+  <Step title="Test Before Launch">
+    - Create code in database
+    - Test redemption yourself
+    - Verify expiry and limits work
+  </Step>
+  
+  <Step title="Track ROI">
+    - Monitor `usageCount`
+    - Calculate revenue per code
+    - Compare to acquisition cost
+  </Step>
+  
+  <Step title="Communicate Clearly">
+    - Show savings amount (₦2,000 OFF)
+    - Display expiration prominently
+    - Include call-to-action
+  </Step>
+</Steps>
+
+## Promo Code Ideas
+
+### Seasonal Campaigns
+
+- `NEWYEAR2025` - January special
+- `BLACKFRIDAY` - Black Friday sale
+- `SUMMER50` - Summer 50% off
+- `XMAS` - Christmas promotion
+
+### Influencer Codes
+
+- `JOHN20` - Influencer John's 20% off
+- `TRADER50` - Trading community discount
+- `YOUTUBE100` - YouTube audience special
+
+### Milestone Codes
+
+- `1000USERS` - Celebrate 1000 users
+- `LAUNCH` - Product launch special
+- `ANNIVERSARY` - Annual celebration
+
+### Re-engagement
+
+- `COMEBACK` - Win-back churned users
+- `MISSYOU` - Inactive user offer
+- `RETURN50` - 50% off for returners
+
+### Referral Rewards
+
+- `FRIEND` - Referral bonus
+- `INVITE3` - Invite 3 friends reward
+- `SHARE20` - Share and save
+
+## Related Topics
+
+- [Broadcasting](/admin/broadcasting) - Distribute promo codes to users
+- [User Management](/admin/user-management) - Track promo redemptions
+- [Statistics](/admin/statistics) - Measure promo performance
