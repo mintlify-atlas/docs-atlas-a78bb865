@@ -83,6 +83,67 @@ When user enters `DISCOUNT`, they receive a payment button. After payment, subsc
 
 Create flexible, trackable promo codes stored in the database.
 
+### Bot Commands for Promo Management
+
+Admin users can create and manage promo codes directly via Telegram bot commands:
+
+<CardGroup cols={3}>
+  <Card title="/create_promo" icon="plus">
+    Interactive 7-step wizard to create custom promo codes
+  </Card>
+  <Card title="/list_promos" icon="list">
+    View all promo codes with usage statistics
+  </Card>
+  <Card title="/delete_promo CODE" icon="trash">
+    Delete a specific promo code by its code
+  </Card>
+</CardGroup>
+
+#### Create Promo via Bot
+
+```bash
+/create_promo
+```
+
+The bot will guide you through 7 steps:
+1. **Promo Code** - Code name (UPPERCASE, no spaces)
+2. **Display Name** - Human-readable name
+3. **Plan Type** - basic, biweekly, monthly, premium, or promo
+4. **Duration** - Number of days (e.g., 7, 14, 30)
+5. **Free or Paid** - Is it free or requires payment?
+6. **Amount** - If paid, amount in Naira (e.g., 3000)
+7. **Copier Access** - Premium MT5 copier included?
+8. **Expiry Date** - When the promo code expires
+
+<Info>
+Creating promos via bot is faster than using Prisma code and doesn't require database access.
+</Info>
+
+#### List All Promos
+
+```bash
+/list_promos
+```
+
+Shows all promo codes with:
+- Code name and display name
+- Plan details and duration
+- Usage count vs limit
+- Active/inactive status
+- Expiry date
+
+#### Delete Promo Code
+
+```bash
+/delete_promo NEWYEAR2025
+```
+
+Permanently removes the promo code from the database.
+
+<Warning>
+Deletion is irreversible. Users who already redeemed the code keep their subscriptions.
+</Warning>
+
 ### Promo Code Schema
 
 ```prisma

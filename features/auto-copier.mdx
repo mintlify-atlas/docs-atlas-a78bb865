@@ -624,6 +624,32 @@ When your Premium subscription expires:
 
 ---
 
+## Removing Your Copier
+
+If you need to remove your MT5 auto-copier setup:
+
+```bash
+/remove_copier
+```
+
+This will:
+1. Remove your account from MetaCopier
+2. Delete your MT5 setup from the database
+3. Stop all trade copying immediately
+
+<Warning>
+This action is **permanent**. You'll need to run `/mt5setup` again to set up a new copier. Your subscription remains active.
+</Warning>
+
+**When to remove:**
+- Switching to a different MT5 account
+- Temporarily pausing auto-copying
+- Troubleshooting copier issues
+
+After removal, you can set up a new copier anytime with `/mt5setup`.
+
+---
+
 ## Next Steps
 
 <CardGroup cols={2}>
@@ -635,8 +661,8 @@ When your Premium subscription expires:
     How to purchase Premium
   </Card>
   
-  <Card title="Bot Commands" icon="terminal" href="/guides/bot-commands">
-    Learn all copier commands
+  <Card title="Telegram Webhook API" icon="terminal" href="/api/telegram-webhook">
+    View all bot commands reference
   </Card>
   
   <Card title="FAQ" icon="question" href="/support/faq">
