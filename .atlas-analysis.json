@@ -1,0 +1,121 @@
+{
+  "projectType": "saas",
+  "projectName": "Telegram Subscription Manager",
+  "projectDescription": "Automated Telegram bot system for managing paid VIP channel subscriptions with Paystack integration and MT5 auto-copier.",
+  "theme": "maple",
+  "primaryColor": "#0088cc",
+  "lightColor": "#40a7e3",
+  "darkColor": "#006699",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/subscription-plans",
+              "features/payment-flow",
+              "features/auto-copier",
+              "features/promo-codes"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/environment-variables",
+              "configuration/subscription-plans",
+              "configuration/bank-details",
+              "configuration/cron-jobs"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/vercel",
+              "deployment/telegram-setup",
+              "deployment/paystack-setup",
+              "deployment/database-setup"
+            ]
+          },
+          {
+            "group": "Admin Guide",
+            "pages": [
+              "admin/broadcasting",
+              "admin/user-management",
+              "admin/statistics",
+              "admin/promo-codes"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Webhooks",
+            "pages": [
+              "api/telegram-webhook",
+              "api/paystack-webhook"
+            ]
+          },
+          {
+            "group": "Payment",
+            "pages": [
+              "api/payment-link",
+              "api/payment-callback",
+              "api/auto-verify"
+            ]
+          },
+          {
+            "group": "Admin",
+            "pages": [
+              "api/broadcast",
+              "api/cron-remove-expired"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multiple subscription tiers (Basic, Bi-Weekly, Monthly, Premium)",
+    "Automated Paystack payment verification",
+    "One-time invite link generation for private Telegram channels",
+    "Automatic user removal via hourly cron jobs",
+    "MT5 Auto-Copier Bot for Premium subscribers",
+    "Admin broadcasting to all users or filtered segments",
+    "Promo code system with usage limits",
+    "Rate limiting and fraud prevention",
+    "Subscription stacking and renewal",
+    "MetaCopier integration for automated trading"
+  ],
+  "publicApiSurface": [
+    "POST /api/telegram/webhook - Handle Telegram bot updates",
+    "POST /api/paystack/webhook - Process Paystack payment events",
+    "POST /api/payment/link - Generate payment authorization URL",
+    "GET /api/payment/callback - Handle payment redirect callback",
+    "POST /api/payment/auto-verify - Auto-verify payment after success",
+    "POST /api/admin/broadcast - Send broadcast messages to users",
+    "GET /api/cron/remove-expired - Remove expired subscriptions (cron)",
+    "/start - Bot command: Show welcome and pricing",
+    "/pay - Bot command: Generate payment buttons",
+    "/verify_basic <ref> - Bot command: Verify Basic plan payment",
+    "/verify_biweekly <ref> - Bot command: Verify Bi-Weekly plan payment",
+    "/verify_monthly <ref> - Bot command: Verify Monthly plan payment",
+    "/verify_premium <ref> - Bot command: Verify Premium plan payment",
+    "/status - Bot command: Check subscription status",
+    "/mt5setup - Bot command: Setup MT5 auto-copier",
+    "/settings - Bot command: Configure copier settings",
+    "/broadcast - Bot command: Admin broadcast to all users",
+    "/botstats - Bot command: Admin view statistics"
+  ]
+}
